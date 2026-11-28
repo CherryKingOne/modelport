@@ -30,27 +30,38 @@
 ```json
 {
   "error": {
-    "code": "berth_not_found",
-    "message": "berth 'tts-1' does not exist",
-    "details": { "berth_id": "tts-1" },
-    "request_id": "req_123"
+    "code": "404-602A95-BERTH_NOT_FOUND",
+    "httpStatus": 404,
+    "reason": "BERTH_NOT_FOUND",
+    "domain": "modelport",
+    "title": "Berth not found",
+    "detail": "berth 'nope' does not exist",
+    "instance": "req_7b4aa27d",
+    "retryable": false,
+    "metadata": { "berthId": "nope" },
+    "help": "https://docs.modelport.io/errors/BERTH_NOT_FOUND"
   }
 }
 ```
 
+定位码格式：`{httpStatus}-{random6}-{REASON}`，响应头 `X-ModelPort-Locator` 与日志 `locator` 一致。
+
 ### 2.2 错误码
 
-| HTTP | code | 含义 |
+完整目录见 [`docs/standards/ERROR_CODES.md`](../standards/ERROR_CODES.md)。常用：
+
+| HTTP | reason | 含义 |
 |---|---|---|
-| 400 | `invalid_request` | 参数缺失/格式错误 |
-| 401 | `unauthorized` | 未认证 |
-| 403 | `forbidden` | 无权限 |
-| 404 | `not_found` / `berth_not_found` / `model_not_found` | 资源不存在 |
-| 409 | `conflict` / `berth_exists` | 泊位已存在 |
-| 422 | `validation_error` | Schema 校验失败 |
-| 429 | `rate_limited` | 限流 |
-| 503 | `no_available_berth` / `model_loading` | 无可用泊位/模型加载中 |
-| 500 | `internal_error` | 内部错误 |
+| 400 | `INVALID_REQUEST` / `PROVIDER_UNKNOWN` | 参数错误 / Provider 未注册 |
+| 401 | `UNAUTHORIZED` | 未认证 |
+| 403 | `FORBIDDEN` | 无权限 |
+| 404 | `NOT_FOUND` / `BERTH_NOT_FOUND` / `MODEL_NOT_FOUND` | 资源不存在 |
+| 409 | `CONFLICT` / `BERTH_EXISTS` | 冲突 / 泊位已存在 |
+| 422 | `VALIDATION_ERROR` | Schema 校验失败 |
+| 429 | `RATE_LIMITED` | 限流 |
+| 503 | `NO_AVAILABLE_BERTH` / `MODEL_LOADING` | 无可用泊位 / 加载中 |
+| 500 | `INTERNAL_ERROR` / `INFERENCE_FAILED` | 内部 / 推理错误 |
+| 504 | `UPSTREAM_TIMEOUT` | 上游超时 |
 
 ## 3. 资源模型
 

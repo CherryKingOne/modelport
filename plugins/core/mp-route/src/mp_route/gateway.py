@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from mp_berth.manager import BerthManager
+from mp_kernel.errors import ModelPortError
+from mp_route.middleware import RequestContextMiddleware, installErrorHandlers
 from mp_seams.model import ModelSpec
 from pydantic import BaseModel
 
@@ -27,6 +29,8 @@ class TTSRequestModel(BaseModel):
 
 def create_app(ctx) -> FastAPI:
     app = FastAPI(title="ModelPort", version="0.1.0")
+    app.add_middleware(RequestContextMiddleware)
+    installErrorHandlers(app)
     berth: BerthManager = ctx.get("berth")
 
     @app.get("/health")
@@ -46,6 +50,23 @@ def create_app(ctx) -> FastAPI:
             for b in berth.list()
         ]
 
+    @app.get("/v1/berths/{berth_id}")
+    async def get_berth(berth_id: str):
+        target = berth.get(berth_id)
+        if target is None:
+            raise ModelPortError(
+                "BERTH_NOT_FOUND",
+                detail=f"berth '{berth_id}' does not exist",
+                metadata={"berthId": berth_id},
+            )
+        return {
+            "id": target.id,
+            "modality": target.spec.modality,
+            "provider": target.spec.provider,
+            "version": target.spec.version,
+            "status": target.status,
+        }
+
     @app.post("/v1/berths")
     async def dock(req: DockRequest):
         spec = ModelSpec(
@@ -58,7 +79,16 @@ def create_app(ctx) -> FastAPI:
         try:
             berth_obj = await berth.dock(spec)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+            message = str(exc)
+            if "already exists" in message:
+                raise ModelPortError("BERTH_EXISTS", detail=message, metadata={"berthId": req.id})
+            if "unknown provider" in message:
+                raise ModelPortError(
+                    "PROVIDER_UNKNOWN",
+                    detail=message,
+                    metadata={"provider": req.provider},
+                )
+            raise ModelPortError("INVALID_REQUEST", detail=message)
         return {"id": berth_obj.id, "status": berth_obj.status}
 
     @app.delete("/v1/berths/{berth_id}")
@@ -66,7 +96,11 @@ def create_app(ctx) -> FastAPI:
         try:
             await berth.depart(berth_id)
         except ValueError as exc:
-            raise HTTPException(status_code=404, detail=str(exc))
+            raise ModelPortError(
+                "BERTH_NOT_FOUND",
+                detail=str(exc),
+                metadata={"berthId": berth_id},
+            )
         return {"id": berth_id, "status": "departed"}
 
     @app.post("/v1/tts/synthesize")
@@ -75,7 +109,11 @@ def create_app(ctx) -> FastAPI:
         if req.berth_id:
             candidates = [b for b in candidates if b.id == req.berth_id]
         if not candidates:
-            raise HTTPException(status_code=404, detail="no tts berth available")
+            raise ModelPortError(
+                "NO_AVAILABLE_BERTH",
+                detail="no tts berth available",
+                metadata={"modality": "tts"},
+            )
         result = await candidates[0].service.invoke(
             {"text": req.text, "voice": req.voice, "speed": req.speed}
         )
@@ -85,7 +123,11 @@ def create_app(ctx) -> FastAPI:
     async def invoke_model(berth_id: str, payload: dict):
         target = berth.get(berth_id)
         if target is None:
-            raise HTTPException(status_code=404, detail=f"unknown berth: {berth_id}")
+            raise ModelPortError(
+                "BERTH_NOT_FOUND",
+                detail=f"unknown berth: {berth_id}",
+                metadata={"berthId": berth_id},
+            )
         return await target.service.invoke(payload)
 
     return app

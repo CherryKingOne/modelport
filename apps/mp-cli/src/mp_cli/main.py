@@ -51,11 +51,13 @@ def apiRequest(method: str, path: str, body: dict | None = None, port: int = DEF
 def cmdServe(args) -> None:
     import uvicorn
 
+    from mp_kernel.logging import setupLogger
     from mp_route import create_app
 
+    setupLogger("INFO")
     ctx = build_context(args.profile)
     app = ctx.get("route") if ctx.has("route") else create_app(ctx)
-    uvicorn.run(app, host=args.host, port=args.port)
+    uvicorn.run(app, host=args.host, port=args.port, access_log=False)
 
 
 def cmdList(args) -> None:

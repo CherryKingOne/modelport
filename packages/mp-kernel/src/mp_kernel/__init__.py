@@ -5,6 +5,8 @@ from mp_kernel.plugin import Plugin
 from mp_kernel.service import Service
 from mp_kernel.events import EventBus
 from mp_kernel.loader import PluginEntry, load_profile
+from mp_kernel.errors import ErrorSpec, ERROR_CATALOG, ModelPortError, makeLocator
+from mp_kernel.logging import getLogger, setupLogger, requestIdVar, locatorVar, traceIdVar
 
 __all__ = [
     "Context",
@@ -13,4 +15,13 @@ __all__ = [
     "EventBus",
     "PluginEntry",
     "load_profile",
+    "ErrorSpec",
+    "ERROR_CATALOG",
+    "ModelPortError",
+    "makeLocator",
+    "getLogger",
+    "setupLogger",
+    "requestIdVar",
+    "locatorVar",
+    "traceIdVar",
 ]

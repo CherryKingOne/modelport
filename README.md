@@ -139,6 +139,8 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 - [插件协议](docs/plugins/PLUGIN_PROTOCOL.md)
 - [开发与使用文档（应用书）](docs/DEVELOPMENT_GUIDE.md)
 - [代码规则](docs/rules/CODE_RULES.md)
+- [错误码规范](docs/standards/ERROR_CODES.md)
+- [日志规范](docs/standards/LOGGING.md)
 - [架构规划](docs/planning/PLAN.md) / [目录树](docs/planning/DIRECTORY_TREE.md)
 
 ## 参与贡献
