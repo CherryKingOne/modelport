@@ -51,15 +51,17 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 # 2. 同步依赖（自动创建 .venv 并安装 Python 3.12）
 uv sync
 
-# 3. 启动 API 服务
-uv run mp serve --port 8000
+# 3. 启动 API 服务（无需 uv run）
+./bin/mp serve --port 8000
+# 或安装到 PATH 后直接：mp serve --port 8000
+#   scripts/install.sh
 
 # 4. 另开终端：进港 / 查看 / 调用 / 离港
-uv run mp dock --id tts-1 --modality tts --provider echo-tts
-uv run mp ls
+mp dock --id tts-1 --modality tts --provider echo-tts
+mp ls
 curl -s -X POST http://127.0.0.1:8000/v1/tts/synthesize \
   -H 'Content-Type: application/json' -d '{"text":"hello modelport"}'
-uv run mp depart --id tts-1
+mp depart --id tts-1
 ```
 
 离线自检（无需起服务）：
@@ -145,6 +147,7 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 - [生产多模型日志示例](docs/standards/PRODUCTION_LOGS.md)
 - [可观测协议](docs/standards/OBSERVABILITY_PROTOCOL.md)
 - [推理引擎接入](docs/guides/INFERENCE_ENGINE.md)
+- [CLI 设计](docs/planning/CLI_DESIGN.md)
 - [架构规划](docs/planning/PLAN.md) / [目录树](docs/planning/DIRECTORY_TREE.md)
 
 ## 参与贡献

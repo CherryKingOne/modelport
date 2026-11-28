@@ -16,6 +16,9 @@ dependencies = [
   "pyyaml>=6",
 ]
 
+[project.scripts]
+mp = "mp_cli.main:main"
+
 [tool.uv.workspace]
 members = ["packages/*", "plugins/*/*", "apps/*"]
 
