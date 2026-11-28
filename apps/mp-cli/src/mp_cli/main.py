@@ -57,7 +57,8 @@ def cmdServe(args) -> None:
     setupLogger("INFO")
     ctx = build_context(args.profile)
     app = ctx.get("route") if ctx.has("route") else create_app(ctx)
-    uvicorn.run(app, host=args.host, port=args.port, access_log=False)
+    app.state.accessLog = args.access_log
+    uvicorn.run(app, host=args.host, port=args.port, access_log=(args.access_log == "native"))
 
 
 def cmdList(args) -> None:
@@ -92,6 +93,12 @@ def buildParser() -> argparse.ArgumentParser:
     serveParser.add_argument("--profile", default=DEFAULT_PROFILE)
     serveParser.add_argument("--host", default="0.0.0.0")
     serveParser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    serveParser.add_argument(
+        "--access-log",
+        choices=["json", "native", "off"],
+        default="json",
+        help="access log mode: json (structured, default) / native (uvicorn) / off",
+    )
     serveParser.set_defaults(func=cmdServe)
 
     listParser = sub.add_parser("ls", help="list berths")

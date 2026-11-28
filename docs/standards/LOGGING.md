@@ -93,7 +93,18 @@ logger.error("http.error", extra={
 - `trace_id` 对应 OTel `TraceId`；后续接入 OTel SDK 可自动关联。
 - 当前 `trace_id` 默认 `-`，接入链路追踪后自动填充。
 
-## 8. 检索示例
+## 9. 访问日志模式
+
+`mp serve --access-log <mode>`：
+
+| 模式 | 行为 | 适用 |
+|---|---|---|
+| `json`（默认） | 输出结构化 `http.access`（含 request_id/locator/duration） | 生产、可检索 |
+| `native` | 使用 uvicorn 原生文本访问日志 | 本地开发、习惯原生格式 |
+| `off` | 关闭访问日志 | 只需错误日志 |
+
+> 不建议同时开启两种：会重复记录同一次请求，且原生格式无 `request_id/locator`，无法与错误定位码关联。
+> 需要关联定位时请用 `json` 模式。
 
 ```bash
 # 按定位码

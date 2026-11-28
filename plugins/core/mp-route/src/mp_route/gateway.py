@@ -29,6 +29,7 @@ class TTSRequestModel(BaseModel):
 
 def create_app(ctx) -> FastAPI:
     app = FastAPI(title="ModelPort", version="0.1.0")
+    app.state.accessLog = "json"
     app.add_middleware(RequestContextMiddleware)
     installErrorHandlers(app)
     berth: BerthManager = ctx.get("berth")

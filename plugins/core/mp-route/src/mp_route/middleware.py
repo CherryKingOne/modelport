@@ -105,18 +105,20 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             response.headers["X-ModelPort-Locator"] = locator
         locatorVar.set(locator)
         response.headers["X-Request-Id"] = requestId
-        logger.info(
-            "http.access",
-            extra={
-                "event": "http.access",
-                "http": {
-                    "method": request.method,
-                    "path": request.url.path,
-                    "status": response.status_code,
-                    "duration_ms": durationMs,
+        accessLog = getattr(request.app.state, "accessLog", "json")
+        if accessLog == "json":
+            logger.info(
+                "http.access",
+                extra={
+                    "event": "http.access",
+                    "http": {
+                        "method": request.method,
+                        "path": request.url.path,
+                        "status": response.status_code,
+                        "duration_ms": durationMs,
+                    },
                 },
-            },
-        )
+            )
         return response
 
 
