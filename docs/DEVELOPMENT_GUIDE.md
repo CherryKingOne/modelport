@@ -49,7 +49,7 @@ uv sync
 uv run mp serve --port 30522
 
 # 使用 demo profile（含 ONNX 示例）
-uv run mp serve --profile profiles/demo.yml --port 8001
+uv run mp serve --profile profiles/demo.yml --port 30522
 ```
 
 ## 5. 核心概念
