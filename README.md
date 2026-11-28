@@ -52,14 +52,14 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 uv sync
 
 # 3. 启动 API 服务（无需 uv run）
-./bin/mp serve --port 30522
-# 或安装到 PATH 后直接：mp serve --port 30522
+./bin/mp serve --port 8000
+# 或安装到 PATH 后直接：mp serve --port 8000
 #   scripts/install.sh
 
 # 4. 另开终端：进港 / 查看 / 调用 / 离港
 mp dock --id tts-1 --modality tts --provider echo-tts
 mp ls
-curl -s -X POST http://127.0.0.1:30522/v1/tts/synthesize \
+curl -s -X POST http://127.0.0.1:8000/v1/tts/synthesize \
   -H 'Content-Type: application/json' -d '{"text":"hello modelport"}'
 mp depart --id tts-1
 ```
@@ -110,9 +110,9 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 ## CLI 命令（无需 uv run）
 
 ```bash
-mp serve [--port 30522] [--profile profiles/base.yml]
-mp ls [--json] [--port 30522]
-mp get <id> [--port 30522]
+mp serve [--port 8000] [--profile profiles/base.yml]
+mp ls [--json] [--port 8000]
+mp get <id> [--port 8000]
 mp dock --id tts-1 --modality tts --provider echo-tts [--config '{}']
 mp depart <id>
 mp health [--json]

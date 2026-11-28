@@ -56,7 +56,7 @@ grep 'req_04aa08f4' app.log
 
 # 3. 看同一请求的推理日志与 source 代码行
 # 4. 看 /metrics 确认是否整体过载
-curl -s localhost:30522/metrics | grep 'mp:num_requests_waiting\|mp:request_errors_total'
+curl -s localhost:8000/metrics | grep 'mp:num_requests_waiting\|mp:request_errors_total'
 ```
 
 ## 4. 多模型区分维度

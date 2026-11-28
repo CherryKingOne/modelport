@@ -16,7 +16,7 @@
 
 | 项 | 约定 |
 |---|---|
-| Base URL | `http://<host>:30522` |
+| Base URL | `http://<host>:8000` |
 | API 版本 | `/v1` |
 | 认证 | `Authorization: Bearer <token>`（可选，默认关闭） |
 | 请求体 | `application/json`（音频上传用 `multipart/form-data`） |
