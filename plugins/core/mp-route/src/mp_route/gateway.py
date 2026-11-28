@@ -80,6 +80,26 @@ def create_app(ctx) -> FastAPI:
             "status": target.status,
         }
 
+    @app.get("/v1/providers")
+    async def providers():
+        return {"providers": berth.available_providers()}
+
+    @app.get("/v1/catalog")
+    async def catalog():
+        return {
+            "items": [
+                {
+                    "model": b.id,
+                    "modality": b.spec.modality,
+                    "provider": b.spec.provider,
+                    "version": b.spec.version,
+                    "capabilities": [b.spec.modality],
+                }
+                for b in berth.list()
+            ],
+            "providers": berth.available_providers(),
+        }
+
     @app.post("/v1/berths")
     async def dock(req: DockRequest):
         spec = ModelSpec(

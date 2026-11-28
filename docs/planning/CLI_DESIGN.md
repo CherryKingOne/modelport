@@ -79,8 +79,8 @@ mp dock --id tts-1 --modality tts --provider echo-tts
 |---|---|---|
 | P0 | `bin/mp` 包装脚本 + `scripts/install.sh`，`./bin/mp` 可用 | ✅ |
 | P1 | 根包暴露 `mp` 入口，`uv tool install --editable .` 全局安装 | ✅ |
-| P2 | 补齐 `get/health/metrics/catalog/version` 子命令 | ⏳ |
-| P3 | `--json` 输出、表格化、退出码统一 | ⏳ |
+| P2 | 补齐 `get/health/metrics/catalog/version` 子命令 | ✅ |
+| P3 | `--json` 输出、表格化、退出码统一 | ✅ |
 | P4 | shell 补全、配置优先级、文档 | ⏳ |
 
 ## 6. 验收

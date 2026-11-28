@@ -107,6 +107,22 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 # -> {"label":6,"scores":[...]}  (真实推理结果)
 ```
 
+## CLI 命令（无需 uv run）
+
+```bash
+mp serve [--port 8000] [--profile profiles/base.yml]
+mp ls [--json] [--port 8000]
+mp get <id> [--port 8000]
+mp dock --id tts-1 --modality tts --provider echo-tts [--config '{}']
+mp depart <id>
+mp health [--json]
+mp metrics
+mp catalog [--json]
+mp version
+```
+
+安装到 PATH：`scripts/install.sh`，或直接 `./bin/mp ...`。
+
 ## API（P0）
 
 | 方法 | 路径 | 说明 |
