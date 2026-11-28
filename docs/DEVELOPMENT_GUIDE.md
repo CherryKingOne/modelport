@@ -46,7 +46,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 uv sync
 
 # 启动（默认 base profile）
-uv run mp serve --port 8000
+uv run mp serve --port 30522
 
 # 使用 demo profile（含 ONNX 示例）
 uv run mp serve --profile profiles/demo.yml --port 8001
@@ -141,7 +141,7 @@ plugins:
 ```bash
 uv sync
 uv run python scripts/check_rules.py     # 必须 OK
-uv run mp serve --port 8000
+uv run mp serve --port 30522
 ```
 
 ## 7. 新增其他模态
@@ -174,10 +174,10 @@ uv run mp serve --port 8000
 示例：
 
 ```bash
-curl -s -X POST localhost:8000/v1/berths -H 'Content-Type: application/json' \
+curl -s -X POST localhost:30522/v1/berths -H 'Content-Type: application/json' \
   -d '{"id":"tts-1","modality":"tts","provider":"echo-tts"}'
 
-curl -s -X POST localhost:8000/v1/tts/synthesize \
+curl -s -X POST localhost:30522/v1/tts/synthesize \
   -H 'Content-Type: application/json' -d '{"text":"hello"}'
 ```
 

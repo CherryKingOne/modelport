@@ -41,7 +41,7 @@
 ### 3.1 serve
 
 ```bash
-mp serve [--host 0.0.0.0] [--port 8000] [--profile profiles/base.yml]
+mp serve [--host 0.0.0.0] [--port 30522] [--profile profiles/base.yml]
          [--log-level INFO] [--log-format json|text] [--access-log json|native|off]
 ```
 
@@ -68,7 +68,7 @@ mp dock --id tts-1 --modality tts --provider echo-tts
 | 变量 | 默认 |
 |---|---|
 | `MP_HOST` | `127.0.0.1` |
-| `MP_PORT` | `8000` |
+| `MP_PORT` | `30522` |
 | `MP_PROFILE` | `profiles/base.yml` |
 | `MP_LOG_LEVEL` | `INFO` |
 | `MP_LOG_FORMAT` | `json` |

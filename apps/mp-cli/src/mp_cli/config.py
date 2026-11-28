@@ -17,7 +17,7 @@ DEFAULT_CONFIG_PATH = Path.home() / ".modelport" / "config.toml"
 
 CONFIG_KEYS: dict[str, tuple[str, Any]] = {
     "host": ("MP_HOST", "127.0.0.1"),
-    "port": ("MP_PORT", 8000),
+    "port": ("MP_PORT", 30522),
     "profile": ("MP_PROFILE", "profiles/base.yml"),
     "log_level": ("MP_LOG_LEVEL", "INFO"),
     "log_format": ("MP_LOG_FORMAT", "json"),
