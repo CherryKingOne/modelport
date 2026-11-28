@@ -23,7 +23,7 @@ from mp_tts_indextts.adapters import (
     detectVersion,
     getAdapter,
 )
-from mp_tts_indextts.provider import IndexTTSProvider, IndexTTSProviderPlugin
+from mp_tts_indextts.provider import IndexTTSProvider, IndexTTSProviderPlugin, preflight
 from mp_tts_indextts.runtime import RuntimeManager, VERSION_TAGS, versionTag
 
 __all__ = [

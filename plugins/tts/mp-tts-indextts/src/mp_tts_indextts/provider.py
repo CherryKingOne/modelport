@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import base64
 import json
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -302,4 +303,44 @@ class IndexTTSProviderPlugin(Plugin):
         berth.register_factory("indextts", lambda context, spec: IndexTTSProvider(context, spec))
 
 
-__all__ = ["IndexTTSProvider", "IndexTTSProviderPlugin"]
+def preflight(config: dict[str, Any]) -> dict[str, Any]:
+    """Report what a dock would need, without provisioning anything.
+
+    Lets the CLI answer "will this work?" before a multi-minute first load.
+    """
+    report: dict[str, Any] = {"ok": True, "checks": []}
+
+    def add(name: str, ok: bool, detail: str) -> None:
+        report["checks"].append({"name": name, "ok": ok, "detail": detail})
+        if not ok:
+            report["ok"] = False
+
+    rawPath = config.get("model_path")
+    if not rawPath:
+        add("model_path", False, "config.model_path is required")
+        return report
+    modelDir = resolveModelPath(rawPath)
+    add("model_path", modelDir.is_dir(), str(modelDir))
+    if not modelDir.is_dir():
+        return report
+
+    version = config.get("version") or "auto"
+    if str(version).lower() == "auto":
+        version = detectVersion(modelDir)
+    add("version", True, f"{version} (auto-detected)" if config.get("version") in (None, "auto") else str(version))
+
+    manager = RuntimeManager(
+        version=str(version),
+        runtimeRoot=config.get("runtime_root"),
+        repoPath=config.get("repo_path"),
+        pythonVersion=config.get("python_version"),
+        indexUrl=config.get("index_url"),
+    )
+    add("runtime_cached", manager.marker.is_file(), str(manager.runtimeDir))
+    add("python", manager.findSystemPython() is not None, manager.findSystemPython() or "uv will download it")
+    add("uv", shutil.which("uv") is not None, shutil.which("uv") or "not found in PATH")
+    add("spec", True, manager.spec())
+    return report
+
+
+__all__ = ["IndexTTSProvider", "IndexTTSProviderPlugin", "preflight"]

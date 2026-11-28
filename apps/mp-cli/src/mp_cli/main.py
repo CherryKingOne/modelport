@@ -44,7 +44,7 @@ EXIT_NOT_FOUND = 4
 
 COMMANDS = (
     "serve ls get dock depart health metrics catalog version logs completion "
-    "download chat tts asr generate som invoke"
+    "download chat tts asr generate som invoke doctor"
 )
 
 
@@ -328,6 +328,24 @@ def cmdChat(args) -> None:
     sendChat(args, [{"role": "user", "content": args.message}])
 
 
+def cmdDoctor(args) -> None:
+    """Report what an IndexTTS dock needs, without provisioning anything."""
+    from mp_tts_indextts.provider import preflight
+
+    config = json.loads(args.config) if args.config else {}
+    if args.model_path:
+        config["model_path"] = args.model_path
+    report = preflight(config)
+    if args.json:
+        printJson(report)
+        return
+    print("IndexTTS preflight:")
+    for check in report["checks"]:
+        mark = "OK  " if check["ok"] else "FAIL"
+        print(f"  [{mark}] {check['name']}: {check['detail']}")
+    print("result:", "ready" if report["ok"] else "not ready")
+
+
 def cmdTts(args) -> None:
     payload = {"text": args.text, "voice": args.voice}
     if args.lang:
@@ -529,6 +547,12 @@ def buildParser() -> argparse.ArgumentParser:
     somParser.add_argument("--prompt", default=None)
     addConnectionArgs(somParser)
     somParser.set_defaults(func=cmdSom)
+
+    doctorParser = sub.add_parser("doctor", help="check IndexTTS prerequisites")
+    doctorParser.add_argument("--config", default="{}", help="JSON config")
+    doctorParser.add_argument("--model-path", default=None, help="model directory to check")
+    doctorParser.add_argument("--json", action="store_true")
+    doctorParser.set_defaults(func=cmdDoctor)
 
     return parser
 

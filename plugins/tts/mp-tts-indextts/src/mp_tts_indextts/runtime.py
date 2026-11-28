@@ -71,6 +71,8 @@ class RuntimeManager:
         self.tag = versionTag(self.version)
         self.repoPath = repoPath
         self.pythonVersion = pythonVersion or DEFAULT_PYTHON_VERSION
+        if self.pythonVersion == "auto":
+            self.pythonVersion = DEFAULT_PYTHON_VERSION
         self.indexUrl = indexUrl
         self.progress = progress
         root = Path(runtimeRoot or DEFAULT_RUNTIME_ROOT).expanduser()
@@ -109,6 +111,25 @@ class RuntimeManager:
                 metadata={"runtimeDir": str(self.runtimeDir)},
             )
         return found
+
+    def findSystemPython(self) -> str | None:
+        """Locate an already-installed Python matching ``pythonVersion``.
+
+        Downloading a standalone interpreter needs network access to GitHub and
+        is the single most common first-dock failure, so a local interpreter is
+        always preferred when one satisfies the constraint.
+
+        ``pythonVersion`` may also be an explicit interpreter path.
+        """
+        wanted = self.pythonVersion
+        if wanted not in ("auto", "") and Path(wanted).expanduser().is_file():
+            return str(Path(wanted).expanduser())
+        candidates = [f"python{wanted}", f"python{wanted[0]}.{wanted[1]}"]
+        for name in candidates:
+            found = shutil.which(name)
+            if found:
+                return found
+        return None
 
     def run(self, args: list[str], timeout: int) -> subprocess.CompletedProcess:
         return subprocess.run(
@@ -163,23 +184,57 @@ class RuntimeManager:
         self.runtimeDir.mkdir(parents=True, exist_ok=True)
 
         if not self.python.is_file():
-            self.notify("creating venv", 25, f"python {self.pythonVersion}")
-            logger.info(
-                "indextts.runtime.create",
-                extra={
-                    "event": "indextts.runtime.create",
-                    "attrs": {"version": self.version, "python": self.pythonVersion},
-                },
-            )
-            result = self.run(
-                [uv, "venv", "--python", self.pythonVersion, str(self.runtimeDir)],
-                timeout=300,
-            )
+            systemPython = self.findSystemPython()
+            if systemPython is not None:
+                self.notify("creating venv", 25, f"using system {systemPython}")
+                logger.info(
+                    "indextts.runtime.create",
+                    extra={
+                        "event": "indextts.runtime.create",
+                        "attrs": {
+                            "version": self.version,
+                            "python": systemPython,
+                            "source": "system",
+                        },
+                    },
+                )
+                result = self.run(
+                    [uv, "venv", "--python", systemPython, str(self.runtimeDir)],
+                    timeout=300,
+                )
+            else:
+                self.notify("downloading python", 25, f"cpython {self.pythonVersion}")
+                logger.info(
+                    "indextts.runtime.create",
+                    extra={
+                        "event": "indextts.runtime.create",
+                        "attrs": {
+                            "version": self.version,
+                            "python": self.pythonVersion,
+                            "source": "uv-managed",
+                        },
+                    },
+                )
+                result = self.run(
+                    [uv, "venv", "--python", self.pythonVersion, str(self.runtimeDir)],
+                    timeout=300,
+                )
             if result.returncode != 0:
+                detail = (result.stderr or result.stdout or "").strip()
                 raise ModelPortError(
                     "BERTH_LOAD_FAILED",
-                    detail=f"failed to create runtime venv: {result.stderr.strip()[:400]}",
-                    metadata={"version": self.version, "python": self.pythonVersion},
+                    detail=(
+                        "failed to create runtime venv. "
+                        f"uv could not provision Python {self.pythonVersion}. "
+                        "Install Python 3.11 locally (e.g. `apt install python3.11`), "
+                        "set config.python_version to an installed version, or pre-create "
+                        f"the venv at {self.runtimeDir}. Original error: {detail[:300]}"
+                    ),
+                    metadata={
+                        "version": self.version,
+                        "python": self.pythonVersion,
+                        "runtimeDir": str(self.runtimeDir),
+                    },
                 )
 
         self.notify("installing indextts", 35, f"{self.tag} (first time only)")
@@ -195,9 +250,13 @@ class RuntimeManager:
             args[3:3] = ["--extra-index-url", self.indexUrl]
         result = self.runStreaming(args, timeout=INSTALL_TIMEOUT)
         if result.returncode != 0:
+            detail = (result.stderr or result.stdout or "").strip()
             raise ModelPortError(
                 "BERTH_LOAD_FAILED",
-                detail=f"failed to install indextts {self.tag}: {result.stderr.strip()[:400]}",
+                detail=(
+                    f"failed to install indextts {self.tag} into {self.runtimeDir}. "
+                    f"Original error: {detail[:300]}"
+                ),
                 metadata={"version": self.version, "spec": self.spec()},
             )
 
