@@ -128,6 +128,13 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 - [ ] Phase 3：泊位管理界面、监控与弹性伸缩
 - [ ] Phase 4：开放更多模型类型（SoM、LLM、Image、Video）
 
+## 文档
+
+- [API 设计规范](docs/api/API_SPEC.md)
+- [插件协议](docs/plugins/PLUGIN_PROTOCOL.md)
+- [代码规则](docs/rules/CODE_RULES.md)
+- [架构规划](docs/planning/PLAN.md) / [目录树](docs/planning/DIRECTORY_TREE.md)
+
 ## 参与贡献
 
 项目处于早期开发阶段，欢迎讨论架构与需求，Issue 和 PR 均可。
