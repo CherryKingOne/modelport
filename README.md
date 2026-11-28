@@ -97,12 +97,12 @@ curl -sSL -o /tmp/models/mnist-12.onnx \
   https://github.com/onnx/models/raw/main/validated/vision/classification/mnist/model/mnist-12.onnx
 
 # 2. 启动 demo profile
-uv run mp serve --profile profiles/demo.yml --port 30522
+uv run mp serve --profile profiles/demo.yml --port 8001
 
 # 3. 进港 + 调用
-curl -s -X POST localhost:30522/v1/berths -H 'Content-Type: application/json' \
+curl -s -X POST localhost:8001/v1/berths -H 'Content-Type: application/json' \
   -d '{"id":"mnist-1","modality":"demo","provider":"onnx-demo","config":{"model_path":"/tmp/models/mnist-12.onnx"}}'
-curl -s -X POST localhost:30522/v1/models/mnist-1/invoke \
+curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
   -H 'Content-Type: application/json' -d '{}'
 # -> {"label":6,"scores":[...]}  (真实推理结果)
 ```
