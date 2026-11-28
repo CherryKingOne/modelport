@@ -8,12 +8,7 @@
 
 模港（ModelPort）是一个聚合模型部署平台。把 TTS（语音合成）、ASR（语音识别）等各类模型一键部署成统一的服务接口，调用方不需要关心底层跑的是哪个模型、哪张卡、哪个推理框架——模型进港，服务出港。
 
-## 核心特性（规划中）
-
-- **一键进港**：选择模型，自动完成环境配置与部署，暴露统一 API
-- **统一出港**：一套 API 协议覆盖所有模型类型，切换模型不改调用代码
-- **泊位管理**：模型列表、状态监控、版本管理、弹性伸缩
-- **多模态扩展**：从 TTS 起步，逐步支持 ASR、OCR、LLM 等更多模型类型
+架构借鉴 **DSH（DeepSeek Harness）/ Cordis 微内核**思路：**一切皆插件、内核零业务、配置驱动装配、能力接缝解耦**。
 
 ## 术语体系
 
@@ -23,17 +18,97 @@
 | 进港 Docking | 模型部署上线 |
 | 离港 Departure | 模型下线 |
 | 航线 Route | 模型对外的 API 服务 |
+| 港 Harbor | 整个 ModelPort 平台 |
+
+## 目录结构（P0 已落地）
+
+```text
+modelport/
+├── pyproject.toml            # uv workspace 根
+├── profiles/base.yml         # 部署级 Profile（配置驱动装配）
+├── apps/mp-cli/              # `mp` 命令行
+├── packages/
+│   ├── mp-kernel/            # 微内核：Context/Plugin/Service/Event/Loader
+│   ├── mp-seams/             # 六模态契约：tts/som/asr/llm/image/video
+│   ├── mp-berth/             # 泊位：注册表 / 进港离港 / 生命周期
+│   ├── mp-provider-echo/     # 假后端（骨架联调）
+│   ├── mp-runtime/           # 运行时 worker 基类 + 六模态桩（真实模型在此接入）
+│   └── mp-route/             # 统一出港 API（FastAPI）
+├── scripts/check_rules.py    # 代码规则校验
+├── tests/                    # 离线冒烟测试
+└── docs/                     # 规划文档 + 代码规则
+```
+
+## 快速开始（uv 管理环境）
+
+```bash
+# 1. 安装 uv（如未安装）
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# 2. 同步依赖（自动创建 .venv 并安装 Python 3.12）
+uv sync
+
+# 3. 启动 API 服务
+uv run mp serve --port 8000
+
+# 4. 另开终端：进港 / 查看 / 调用 / 离港
+uv run mp dock --id tts-1 --modality tts --provider echo-tts
+uv run mp ls
+curl -s -X POST http://127.0.0.1:8000/v1/tts/synthesize \
+  -H 'Content-Type: application/json' -d '{"text":"hello modelport"}'
+uv run mp depart --id tts-1
+```
+
+离线自检（无需起服务）：
+
+```bash
+uv run python tests/smoke_offline.py   # -> offline smoke OK
+```
+
+## 代码规则（强制）
+
+1. **类 / 函数禁止以 `_` 开头**（Python 魔术方法 `__init__` 等除外）。
+2. **禁止相对导入**（`from .` / `from ..`），必须写完整包路径。
+
+提交前校验：
+
+```bash
+uv run python scripts/check_rules.py   # -> OK
+```
+
+完整说明见 [`docs/rules/CODE_RULES.md`](docs/rules/CODE_RULES.md)。
+
+> 当前为**框架骨架**：真实模型（TTS/ASR/LLM/Image/Video/SoM）在服务器上部署，
+> 在 `packages/mp-runtime` 与 `packages/mp-provider-*` 中实现，无需改动内核。
+
+## API（P0）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/health` | 健康检查 |
+| GET | `/v1/berths` | 泊位列表 |
+| POST | `/v1/berths` | 进港（创建泊位） |
+| DELETE | `/v1/berths/{id}` | 离港 |
+| POST | `/v1/tts/synthesize` | TTS 调用（当前 echo 后端） |
+
+## 核心特性（规划中）
+
+- **一键进港**：选择模型，自动完成环境配置与部署，暴露统一 API
+- **统一出港**：一套 API 协议覆盖所有模型类型，切换模型不改调用代码
+- **泊位管理**：模型列表、状态监控、版本管理、弹性伸缩
+- **多模态扩展**：从 TTS 起步，逐步支持 ASR、SoM、LLM、Image、Video
 
 ## 路线图
 
-- [ ] Phase 1：TTS 模型一键部署，统一 API 跑通最短路径
+- [x] Phase 0：uv workspace 骨架 + 微内核 + 泊位 + echo 后端 + 网关 + CLI 跑通
+- [ ] Phase 1：接入真实 TTS 模型（Piper / CosyVoice），统一 API 跑通最短路径
 - [ ] Phase 2：接入 ASR 模型，抽象出通用的模型部署层
 - [ ] Phase 3：泊位管理界面、监控与弹性伸缩
-- [ ] Phase 4：开放更多模型类型（OCR、LLM 等）
+- [ ] Phase 4：开放更多模型类型（SoM、LLM、Image、Video）
 
 ## 参与贡献
 
-项目处于早期设计阶段，欢迎讨论架构与需求，Issue 和 PR 均可。
+项目处于早期开发阶段，欢迎讨论架构与需求，Issue 和 PR 均可。
 
 ## License
 

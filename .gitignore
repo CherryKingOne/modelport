@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+models/*.bin
+models/*.safetensors
+models/*.pt
+models/*.onnx
+.DS_Store
