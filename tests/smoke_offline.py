@@ -8,14 +8,14 @@ import base64
 
 from mp_berth import BerthPlugin
 from mp_kernel import Context
-from mp_provider_echo import EchoProviderPlugin
+from mp_tts_echo import TtsEchoProviderPlugin
 from mp_seams.model import ModelSpec
 
 
 async def main() -> None:
     ctx = Context()
     ctx.plugin(BerthPlugin())
-    ctx.plugin(EchoProviderPlugin())
+    ctx.plugin(TtsEchoProviderPlugin())
 
     berth = ctx.get("berth")
     assert berth.available_providers() == ["echo-tts"]

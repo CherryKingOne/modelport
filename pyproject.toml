@@ -8,8 +8,8 @@ dependencies = [
   "mp-kernel",
   "mp-seams",
   "mp-berth",
-  "mp-provider-echo",
-  "mp-provider-onnx-demo",
+  "mp-tts-echo",
+  "mp-example-onnx",
   "mp-runtime",
   "mp-route",
   "mp-cli",
@@ -23,8 +23,8 @@ members = ["packages/*", "plugins/*/*", "apps/*"]
 mp-kernel = { workspace = true }
 mp-seams = { workspace = true }
 mp-berth = { workspace = true }
-mp-provider-echo = { workspace = true }
-mp-provider-onnx-demo = { workspace = true }
+mp-tts-echo = { workspace = true }
+mp-example-onnx = { workspace = true }
 mp-runtime = { workspace = true }
 mp-route = { workspace = true }
 mp-cli = { workspace = true }

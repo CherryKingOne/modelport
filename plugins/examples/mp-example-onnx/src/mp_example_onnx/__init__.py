@@ -48,12 +48,12 @@ class OnnxDemoProvider(ModelService):
         return {"label": label, "scores": logits.reshape(-1).tolist()}
 
 
-class OnnxDemoProviderPlugin(Plugin):
-    name = "mp-provider-onnx-demo"
+class OnnxExampleProviderPlugin(Plugin):
+    name = "mp-example-onnx"
 
     def apply(self, ctx, config):
         berth = ctx.get("berth")
         berth.register_factory("onnx-demo", lambda context, spec: OnnxDemoProvider(context, spec))
 
 
-__all__ = ["OnnxDemoProvider", "OnnxDemoProviderPlugin"]
+__all__ = ["OnnxDemoProvider", "OnnxExampleProviderPlugin"]

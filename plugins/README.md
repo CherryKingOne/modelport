@@ -1,34 +1,42 @@
 # 插件目录
 
-所有插件集中在此，**一切皆插件**。按角色分层：
+所有插件集中在此，**一切皆插件**。按「模态优先」组织：
 
 ```text
 plugins/
-├── core/                    # 核心插件（平台运行必需）
-│   ├── mp-berth/            # 泊位管理：注册 berth 服务（进港/离港/健康）
-│   └── mp-route/            # 网关：注册 route 服务（FastAPI 应用）
-└── providers/               # 能力提供方（按模型/后端扩展）
-    ├── mp-provider-echo/         # 假 TTS（联调）
-    └── mp-provider-onnx-demo/    # ONNX 真实模型（参考实现）
+├── core/                    # 平台核心插件
+│   ├── mp-berth/            # 泊位管理（berth 服务）
+│   └── mp-route/            # 网关（route 服务）
+├── tts/                     # TTS 类插件
+│   └── mp-tts-echo/         # 联调假后端
+├── asr/  llm/  image/  video/  som/   # 其他模态（同构）
+├── examples/                # 非模态示例
+│   └── mp-example-onnx/     # ONNX 真实模型
+└── platform/                # 横切插件（auth/metrics/...）
 ```
 
-## 插件分类
+## 分类
 
-| 类别 | 位置 | 职责 | 示例 |
-|---|---|---|---|
-| 核心插件 | `plugins/core/` | 平台必需的服务 | `mp-berth`、`mp-route` |
-| Provider 插件 | `plugins/providers/` | 把具体推理后端适配成能力 | `mp-provider-echo`、`mp-provider-onnx-demo` |
-| 横切插件（规划） | `plugins/platform/` | 鉴权、指标、日志、配额、目录 | `mp-plugin-auth` 等 |
+| 类别 | 位置 | 职责 |
+|---|---|---|
+| 核心插件 | `plugins/core/` | 平台必需服务（泊位、网关） |
+| 模态插件 | `plugins/<modality>/` | 该模态的所有 Provider |
+| 示例 | `plugins/examples/` | 参考实现，非正式模态 |
+| 横切插件 | `plugins/platform/` | 鉴权、指标、日志、配额、目录 |
 
-> 运行时 worker（`packages/mp-runtime`）不是插件，是被 Provider 包装的计算后端。
+## 命名约定
+
+- 目录：`plugins/<modality>/<plugin>`
+- 包名：`mp-<modality>-<name>`（如 `mp-tts-piper`）
+- 模块：`mp_<modality>_<name>`（如 `mp_tts_piper`）
+- 插件类：`XxxProviderPlugin`，`name = "mp-<modality>-<name>"`
 
 ## 新增插件
 
-1. 在 `plugins/core/` 或 `plugins/providers/` 下建目录 + `pyproject.toml`。
+1. 在对应模态目录下建包 + `pyproject.toml`。
 2. 实现 `Plugin.apply(ctx, config)`。
-3. 在 `apps/mp-cli/src/mp_cli/main.py` 的 `PLUGIN_REGISTRY` 注册：
-   `"mp-xxx": ("mp_xxx", "XxxPlugin")`。
-4. 在 `profiles/*.yml` 增加一行启用。
-5. `uv run python scripts/check_rules.py` 校验。
+3. 在 `apps/mp-cli/src/mp_cli/main.py` 的 `PLUGIN_REGISTRY` 注册。
+4. 在 `profiles/*.yml` 加一行启用。
+5. `uv run python scripts/check_rules.py`。
 
-详见 [`docs/plugins/PLUGIN_PROTOCOL.md`](../docs/plugins/PLUGIN_PROTOCOL.md)。
+完整说明见 [`docs/plugins/PLUGIN_PROTOCOL.md`](../docs/plugins/PLUGIN_PROTOCOL.md) 与 [`docs/DEVELOPMENT_GUIDE.md`](../docs/DEVELOPMENT_GUIDE.md)。

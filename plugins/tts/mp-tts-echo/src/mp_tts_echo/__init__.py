@@ -16,12 +16,12 @@ class EchoTTS(TTSProvider):
         return TTSResult(audio=(req.text or "").encode("utf-8"), mime="text/plain")
 
 
-class EchoProviderPlugin(Plugin):
-    name = "mp-provider-echo"
+class TtsEchoProviderPlugin(Plugin):
+    name = "mp-tts-echo"
 
     def apply(self, ctx, config):
         berth = ctx.get("berth")
-        berth.register_factory("echo-tts", lambda c, spec: EchoTTS(c, spec))
+        berth.register_factory("echo-tts", lambda context, spec: EchoTTS(context, spec))
 
 
-__all__ = ["EchoTTS", "EchoProviderPlugin"]
+__all__ = ["EchoTTS", "TtsEchoProviderPlugin"]

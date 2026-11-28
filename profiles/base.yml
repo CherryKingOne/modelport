@@ -1,5 +1,5 @@
-# ModelPort base deployment profile (headless: kernel + berth + echo provider + route).
+# ModelPort base deployment profile (headless: kernel + berth + echo TTS + route).
 plugins:
   - name: mp-berth
-  - name: mp-provider-echo
+  - name: mp-tts-echo
   - name: mp-route

@@ -39,9 +39,12 @@ modelport/
 │   │   │   └── src/mp_berth/{__init__,manager,registry}.py
 │   │   └── mp-route/               # 网关：RoutePlugin -> route 服务
 │   │       └── src/mp_route/{__init__,gateway}.py
-│   └── providers/                  # 能力提供方
-│       ├── mp-provider-echo/       # 假 TTS（联调）
-│       └── mp-provider-onnx-demo/  # ONNX 真实模型（参考）
+│   ├── tts/                        # TTS 插件
+│   │   └── mp-tts-echo/            # 假 TTS（联调）
+│   ├── asr/ llm/ image/ video/ som/  # 其他模态（同构，规划）
+│   ├── examples/                   # 非模态示例
+│   │   └── mp-example-onnx/        # ONNX 真实模型（参考）
+│   └── platform/                   # 横切插件（规划）
 │
 ├── profiles/                       # 配置驱动装配
 │   ├── base.yml                    # berth + echo + route
@@ -50,6 +53,7 @@ modelport/
 ├── docs/                           # 文档
 │   ├── api/API_SPEC.md
 │   ├── plugins/PLUGIN_PROTOCOL.md
+│   ├── DEVELOPMENT_GUIDE.md
 │   ├── rules/CODE_RULES.md
 │   └── planning/{PLAN,DIRECTORY_TREE}.md
 │

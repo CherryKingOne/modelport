@@ -13,8 +13,8 @@ from mp_kernel import Context, load_profile
 # (e.g. onnxruntime) are only imported when their profile entry is used.
 PLUGIN_REGISTRY = {
     "mp-berth": ("mp_berth", "BerthPlugin"),
-    "mp-provider-echo": ("mp_provider_echo", "EchoProviderPlugin"),
-    "mp-provider-onnx-demo": ("mp_provider_onnx_demo", "OnnxDemoProviderPlugin"),
+    "mp-tts-echo": ("mp_tts_echo", "TtsEchoProviderPlugin"),
+    "mp-example-onnx": ("mp_example_onnx", "OnnxExampleProviderPlugin"),
     "mp-route": ("mp_route", "RoutePlugin"),
 }
 

@@ -32,12 +32,11 @@ modelport/
 │   ├── mp-seams/             # 六模态契约：tts/som/asr/llm/image/video
 │   └── mp-runtime/           # 运行时 worker 基类 + 六模态桩（真实模型在此接入）
 ├── plugins/                  # 一切皆插件
-│   ├── core/
-│   │   ├── mp-berth/         # 泊位：注册表 / 进港离港 / 生命周期
-│   │   └── mp-route/         # 统一出港 API（FastAPI，RoutePlugin）
-│   └── providers/
-│       ├── mp-provider-echo/      # 假后端（骨架联调）
-│       └── mp-provider-onnx-demo/ # ONNX 真实模型（参考实现）
+│   ├── core/                 # mp-berth, mp-route
+│   ├── tts/                  # mp-tts-echo（TTS 插件集中目录）
+│   ├── asr/ llm/ image/ video/ som/   # 其他模态（同构）
+│   ├── examples/             # mp-example-onnx（ONNX 真实模型）
+│   └── platform/             # 横切插件（规划）
 ├── scripts/check_rules.py    # 代码规则校验
 ├── tests/                    # 离线冒烟测试
 └── docs/                     # 规划 / API / 插件协议 / 代码规则
@@ -136,6 +135,7 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 
 - [API 设计规范](docs/api/API_SPEC.md)
 - [插件协议](docs/plugins/PLUGIN_PROTOCOL.md)
+- [开发与使用文档（应用书）](docs/DEVELOPMENT_GUIDE.md)
 - [代码规则](docs/rules/CODE_RULES.md)
 - [架构规划](docs/planning/PLAN.md) / [目录树](docs/planning/DIRECTORY_TREE.md)
 

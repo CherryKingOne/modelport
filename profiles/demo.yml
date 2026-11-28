@@ -1,6 +1,6 @@
-# Demo profile: base + real ONNX model provider (MNIST reference).
+# Demo profile: base + real ONNX model example.
 plugins:
   - name: mp-berth
-  - name: mp-provider-echo
-  - name: mp-provider-onnx-demo
+  - name: mp-tts-echo
+  - name: mp-example-onnx
   - name: mp-route
