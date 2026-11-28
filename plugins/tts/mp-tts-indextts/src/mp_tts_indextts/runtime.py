@@ -65,14 +65,20 @@ class RuntimeManager:
         repoPath: str | None = None,
         pythonVersion: str | None = None,
         indexUrl: str | None = None,
+        progress: Any = None,
     ) -> None:
         self.version = str(version)
         self.tag = versionTag(self.version)
         self.repoPath = repoPath
         self.pythonVersion = pythonVersion or DEFAULT_PYTHON_VERSION
         self.indexUrl = indexUrl
+        self.progress = progress
         root = Path(runtimeRoot or DEFAULT_RUNTIME_ROOT).expanduser()
         self.runtimeDir = root / f"indextts-{self.version}"
+
+    def notify(self, stage: str, percent: float, detail: str = "") -> None:
+        if self.progress is not None:
+            self.progress(stage, percent, detail)
 
     # ---- paths ----------------------------------------------------------
     @property
@@ -113,15 +119,51 @@ class RuntimeManager:
             check=False,
         )
 
+    def runStreaming(self, args: list[str], timeout: int) -> subprocess.CompletedProcess:
+        """Run a command, echoing each output line to the server log.
+
+        A first-time install pulls torch and friends for several minutes. Without
+        this the server log stays silent and the operator cannot tell progress
+        from a hang, so every line is forwarded as it arrives.
+        """
+        process = subprocess.Popen(
+            args,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        )
+        lines: list[str] = []
+        try:
+            for line in process.stdout or []:
+                text = line.rstrip()
+                if text:
+                    lines.append(text)
+                    logger.info(
+                        "indextts.runtime.output",
+                        extra={"event": "indextts.runtime.output", "attrs": {"line": text[:300]}},
+                    )
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            raise ModelPortError(
+                "BERTH_LOAD_FAILED",
+                detail=f"runtime install timed out after {timeout}s",
+                metadata={"version": self.version},
+            ) from None
+        return subprocess.CompletedProcess(args, process.returncode, "\n".join(lines), "")
+
     def ensure(self) -> Path:
         """Create the venv and install upstream if not already provisioned."""
         if self.marker.is_file() and self.marker.read_text(encoding="utf-8").strip() == self.signature():
+            self.notify("runtime cached", 65, str(self.runtimeDir))
             return self.python
 
         uv = self.uvBinary()
         self.runtimeDir.mkdir(parents=True, exist_ok=True)
 
         if not self.python.is_file():
+            self.notify("creating venv", 25, f"python {self.pythonVersion}")
             logger.info(
                 "indextts.runtime.create",
                 extra={
@@ -140,6 +182,7 @@ class RuntimeManager:
                     metadata={"version": self.version, "python": self.pythonVersion},
                 )
 
+        self.notify("installing indextts", 35, f"{self.tag} (first time only)")
         logger.info(
             "indextts.runtime.install",
             extra={
@@ -150,7 +193,7 @@ class RuntimeManager:
         args = [uv, "pip", "install", "--python", str(self.python), self.spec()]
         if self.indexUrl:
             args[3:3] = ["--extra-index-url", self.indexUrl]
-        result = self.run(args, timeout=INSTALL_TIMEOUT)
+        result = self.runStreaming(args, timeout=INSTALL_TIMEOUT)
         if result.returncode != 0:
             raise ModelPortError(
                 "BERTH_LOAD_FAILED",
@@ -159,6 +202,7 @@ class RuntimeManager:
             )
 
         self.marker.write_text(self.signature(), encoding="utf-8")
+        self.notify("runtime installed", 65, str(self.runtimeDir))
         return self.python
 
     def describe(self) -> dict[str, Any]:

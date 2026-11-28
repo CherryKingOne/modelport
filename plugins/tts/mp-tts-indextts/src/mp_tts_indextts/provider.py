@@ -42,8 +42,22 @@ class IndexTTSProvider(TTSProvider):
 
     modality = "tts"
 
+    def report(self, stage: str, percent: float, detail: str = "") -> None:
+        """Forward a load stage to the berth manager (no-op without one)."""
+        manager = getattr(self.ctx, "get", None)
+        if manager is None:
+            return
+        try:
+            berth = self.ctx.get("berth")
+        except KeyError:
+            return
+        reporter = getattr(berth, "report", None)
+        if reporter is not None:
+            reporter(self.spec.id, stage, percent, detail)
+
     async def load(self) -> None:
         config = self.spec.config
+        self.report("resolving model path", 5, "checking config.model_path")
         rawPath = config.get("model_path")
         if not rawPath:
             raise ModelPortError(
@@ -62,6 +76,7 @@ class IndexTTSProvider(TTSProvider):
         version = config.get("version") or "auto"
         if str(version).lower() == "auto":
             version = detectVersion(modelDir)
+        self.report("detected version", 10, f"index-tts {version}")
 
         self.modelDir = modelDir
         self.defaultVoice = config.get("voice")
@@ -71,9 +86,14 @@ class IndexTTSProvider(TTSProvider):
             repoPath=config.get("repo_path"),
             pythonVersion=config.get("python_version"),
             indexUrl=config.get("index_url"),
+            progress=self.report,
         )
+        self.report("provisioning runtime", 20, f"venv {self.runtime.runtimeDir}")
         self.python = self.runtime.ensure()
+
+        self.report("starting worker", 70, "loading upstream model")
         self.process = self.startWorker(config)
+        self.report("ready", 95, "worker responded")
         logger.info(
             "indextts.load",
             extra={

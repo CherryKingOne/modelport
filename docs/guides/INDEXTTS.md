@@ -42,9 +42,26 @@ mp dock --id tts-1 --modality tts --provider indextts \
 首次进港会：建 venv → 从 git 装 `indextts@v2.5.0` → 起 worker → 加载权重。
 **这一步耗时较长（下载 torch 等，约几分钟）**，之后所有进港秒开。
 
+用 `--progress` 观察阶段（会显示百分比与已耗时，不再是一个空转的圈）：
+
+```
+[██████░░░░░░░░░░░░░░░░░░]  35.0% installing indextts   12.3s — v2.5.0 (first time only)
+```
+
+阶段依次为：`queued` → `resolving model path` → `detected version` →
+`creating venv` → `installing indextts` → `runtime installed` →
+`starting worker` → `ready` → `docked`。
+
+服务端日志同步打印每一步（`indextts.runtime.create` / `.install` / `.output`），
+安装期间 `uv pip` 的每行输出都会转发到日志，便于确认没卡死。
+
 成功返回 `{"id":"tts-1","status":"docked"}`。
 
 ## 4. 调用
+
+> 首次进港会建 venv 并安装上游（torch 等，约几分钟）。加 `--progress` 可看到
+> 实时阶段条与已耗时，服务端日志同步打印 `indextts.runtime.*` 事件；
+> 之后进港秒开（运行时缓存在 `~/.modelport/runtimes/`）。
 
 ```bash
 # 基础（参考音频做音色克隆）

@@ -16,7 +16,7 @@ import urllib.request
 from pathlib import Path
 
 from mp_cli.config import applyConfig
-from mp_cli.progress import Spinner, downloadFile
+from mp_cli.progress import Spinner, StageBar, downloadFile
 from mp_kernel import Context, load_profile
 
 PLUGIN_REGISTRY = {
@@ -183,7 +183,7 @@ def cmdDock(args) -> None:
     if args.engine:
         body["engine"] = args.engine
     if args.progress:
-        with Spinner(f"loading {args.id} ..."):
+        with StageBar(args.id, args.host, args.port):
             data = apiRequest("POST", "/v1/berths", body, args.host, args.port)
     else:
         data = apiRequest("POST", "/v1/berths", body, args.host, args.port)

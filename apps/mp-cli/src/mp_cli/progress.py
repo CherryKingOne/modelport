@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import threading
@@ -91,4 +92,67 @@ class Spinner:
         sys.stderr.flush()
 
 
-__all__ = ["downloadFile", "Spinner", "formatBytes", "drawBar"]
+class StageBar:
+    """Live stage + percent bar for a long-running dock.
+
+    Polls ``/v1/berths/<id>/progress`` while the dock request is in flight and
+    redraws a single-line bar, so a multi-minute first load is not a black box.
+    """
+
+    def __init__(self, berthId: str, host: str, port: int) -> None:
+        self.berthId = berthId
+        self.host = host
+        self.port = port
+        self.stopEvent = threading.Event()
+        self.thread = threading.Thread(target=self.run, daemon=True)
+        self.lastLine = ""
+        self.started = time.perf_counter()
+
+    def fetch(self) -> dict:
+        """GET the live progress entry; any failure degrades to an empty dict."""
+        url = f"http://{self.host}:{self.port}/v1/berths/{self.berthId}/progress"
+        try:
+            with urllib.request.urlopen(url, timeout=2) as response:  # noqa: S310
+                return json.loads(response.read().decode("utf-8"))
+        except Exception:
+            return {}
+
+    def render(self, stage: str, percent: float, detail: str) -> None:
+        width = 24
+        filled = int(width * max(0.0, min(100.0, percent)) / 100)
+        bar = "█" * filled + "░" * (width - filled)
+        elapsed = time.perf_counter() - self.started
+        line = f"[{bar}] {percent:5.1f}% {stage}  {elapsed:5.1f}s"
+        if detail:
+            line += f" — {detail}"
+        if line != self.lastLine:
+            sys.stderr.write("\r" + line.ljust(82))
+            sys.stderr.flush()
+            self.lastLine = line
+
+    def run(self) -> None:
+        while not self.stopEvent.is_set():
+            entry = self.fetch()
+            if entry:
+                self.render(
+                    entry.get("stage", "loading"),
+                    float(entry.get("percent", 0.0)),
+                    entry.get("detail", ""),
+                )
+            time.sleep(0.5)
+
+    def __enter__(self) -> "StageBar":
+        self.thread.start()
+        return self
+
+    def __exit__(self, excType, excValue, traceback) -> None:
+        self.stopEvent.set()
+        self.thread.join(timeout=1)
+        entry = self.fetch()
+        if entry and entry.get("stage") not in ("docked", "unknown"):
+            self.render(entry.get("stage", ""), float(entry.get("percent", 0.0)), entry.get("detail", ""))
+        sys.stderr.write("\n")
+        sys.stderr.flush()
+
+
+__all__ = ["downloadFile", "Spinner", "StageBar", "formatBytes", "drawBar"]

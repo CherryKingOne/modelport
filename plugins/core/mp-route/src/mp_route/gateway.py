@@ -154,6 +154,14 @@ def create_app(ctx) -> FastAPI:
             )
         return {"id": berth_id, "status": "departed"}
 
+    @app.get("/v1/berths/{berth_id}/progress")
+    async def berth_progress(berth_id: str):
+        """Live load progress for a berth that is still docking."""
+        entry = berth.progressOf(berth_id)
+        if entry is None:
+            return {"berthId": berth_id, "stage": "unknown", "percent": 0.0, "detail": ""}
+        return entry
+
     @app.post("/v1/tts/synthesize")
     async def tts_synthesize(req: TTSRequestModel):
         candidates = berth.find_by_modality("tts")
