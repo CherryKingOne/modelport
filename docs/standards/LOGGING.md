@@ -116,3 +116,35 @@ grep 'req_7b4aa27d' app.log
 # 只看错误
 grep '"level": "ERROR"' app.log
 ```
+
+## 10. 大模型推理字段（gen_ai）
+
+推理相关日志使用 OpenTelemetry GenAI 语义约定字段（放在 `gen_ai` 对象）：
+
+| 字段 | 含义 |
+|---|---|
+| `gen_ai.system` | 系统名（`modelport`） |
+| `gen_ai.operation.name` | 操作（`synthesize` / `invoke` / `chat`） |
+| `gen_ai.request.model` | 模型/泊位 ID |
+| `gen_ai.usage.input_tokens` | 输入 token 数 |
+| `gen_ai.usage.output_tokens` | 输出 token 数 |
+| `gen_ai.response.id` | 响应 ID |
+| `gen_ai.response.finish_reasons` | 结束原因 |
+| `gen_ai.latency.time_to_first_token` | 首 token 延迟 |
+| `gen_ai.latency.time_per_output_token` | 每输出 token 延迟 |
+
+示例：
+
+```json
+{
+  "event": "inference.invoke",
+  "attrs": {"model": "tts-1", "modality": "tts", "duration_ms": 12.3},
+  "gen_ai": {"gen_ai.system": "modelport", "gen_ai.operation.name": "synthesize", "gen_ai.request.model": "tts-1", "gen_ai.usage.input_tokens": 5}
+}
+```
+
+## 11. 与 vLLM / OTel 对齐
+
+- **格式**：`--log-format json`（默认，结构化）或 `text`（vLLM 风格 `LEVEL MM-DD HH:MM:SS [file:line] message`）。
+- **指标**：`/metrics` 使用 Prometheus 文本格式，前缀 `mp:`（对应 vLLM 的 `vllm:`），含延迟/Token/请求数直方图与计数，见 `docs/standards/METRICS.md`。
+- **追踪**：`trace_id` 预留，接入 OTel 后自动关联 `gen_ai` span。

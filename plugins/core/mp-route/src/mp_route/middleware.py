@@ -42,6 +42,9 @@ def buildErrorResponse(
 ) -> JSONResponse:
     locator = makeLocator(exc.httpStatus, exc.reason, randomPart())
     locatorVar.set(locator)
+    metrics = getattr(request.app.state, "metrics", None)
+    if metrics is not None:
+        metrics.inc("mp:request_errors_total", 1, reason=exc.reason)
     logger.error(
         "http.error",
         extra={

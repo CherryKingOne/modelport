@@ -6,7 +6,7 @@ from mp_kernel.service import Service
 from mp_kernel.events import EventBus
 from mp_kernel.loader import PluginEntry, load_profile
 from mp_kernel.errors import ErrorSpec, ERROR_CATALOG, ModelPortError, makeLocator
-from mp_kernel.logging import getLogger, setupLogger, requestIdVar, locatorVar, traceIdVar
+from mp_kernel.logging import getLogger, setupLogger, requestIdVar, locatorVar, traceIdVar, JsonFormatter, TextFormatter
 
 __all__ = [
     "Context",
@@ -21,6 +21,8 @@ __all__ = [
     "makeLocator",
     "getLogger",
     "setupLogger",
+    "JsonFormatter",
+    "TextFormatter",
     "requestIdVar",
     "locatorVar",
     "traceIdVar",

@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.responses import PlainTextResponse
 from mp_berth.manager import BerthManager
 from mp_kernel.errors import ModelPortError
+from mp_kernel.logging import getLogger
+from mp_route.metrics import Metrics
 from mp_route.middleware import RequestContextMiddleware, installErrorHandlers
 from mp_seams.model import ModelSpec
 from pydantic import BaseModel
+
+logger = getLogger("route")
 
 
 class DockRequest(BaseModel):
@@ -33,6 +39,12 @@ def create_app(ctx) -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
     installErrorHandlers(app)
     berth: BerthManager = ctx.get("berth")
+    metrics = Metrics()
+    app.state.metrics = metrics
+
+    @app.get("/metrics")
+    async def metricsEndpoint():
+        return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
 
     @app.get("/health")
     async def health():
@@ -115,8 +127,31 @@ def create_app(ctx) -> FastAPI:
                 detail="no tts berth available",
                 metadata={"modality": "tts"},
             )
-        result = await candidates[0].service.invoke(
+        target = candidates[0]
+        start = time.perf_counter()
+        result = await target.service.invoke(
             {"text": req.text, "voice": req.voice, "speed": req.speed}
+        )
+        duration = time.perf_counter() - start
+        metrics.inc("mp:request_total", 1, modality="tts", provider=target.spec.provider, status="ok")
+        metrics.observe("mp:request_latency_seconds", duration, modality="tts")
+        logger.info(
+            "inference.invoke",
+            extra={
+                "event": "inference.invoke",
+                "attrs": {
+                    "model": target.id,
+                    "modality": "tts",
+                    "provider": target.spec.provider,
+                    "duration_ms": round(duration * 1000, 2),
+                },
+                "genAi": {
+                    "gen_ai.system": "modelport",
+                    "gen_ai.operation.name": "synthesize",
+                    "gen_ai.request.model": target.id,
+                    "gen_ai.usage.input_tokens": len(req.text),
+                },
+            },
         )
         return result
 
@@ -129,7 +164,35 @@ def create_app(ctx) -> FastAPI:
                 detail=f"unknown berth: {berth_id}",
                 metadata={"berthId": berth_id},
             )
-        return await target.service.invoke(payload)
+        start = time.perf_counter()
+        result = await target.service.invoke(payload)
+        duration = time.perf_counter() - start
+        metrics.inc(
+            "mp:request_total",
+            1,
+            modality=target.spec.modality,
+            provider=target.spec.provider,
+            status="ok",
+        )
+        metrics.observe("mp:request_latency_seconds", duration, modality=target.spec.modality)
+        logger.info(
+            "inference.invoke",
+            extra={
+                "event": "inference.invoke",
+                "attrs": {
+                    "model": target.id,
+                    "modality": target.spec.modality,
+                    "provider": target.spec.provider,
+                    "duration_ms": round(duration * 1000, 2),
+                },
+                "genAi": {
+                    "gen_ai.system": "modelport",
+                    "gen_ai.operation.name": "invoke",
+                    "gen_ai.request.model": target.id,
+                },
+            },
+        )
+        return result
 
     return app
 

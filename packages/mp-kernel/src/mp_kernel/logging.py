@@ -1,11 +1,13 @@
-"""Structured JSON logging for ModelPort.
+"""Structured logging for ModelPort.
 
-Every log line is one JSON object with a stable schema. All logs within a
-request carry the same ``request_id`` and ``locator`` so an error can be traced
-from the HTTP response back to the exact log lines and source location.
+Supports two formats aligned with LLM inference serving practice:
 
-Required fields: timestamp, level, service, event, message, request_id,
-locator, trace_id, source.
+- ``json`` (default): one JSON object per line, with stable schema and
+  ``gen_ai.*`` fields for model inference (OpenTelemetry GenAI style).
+- ``text``: vLLM-like human-readable line
+  ``LEVEL MM-DD HH:MM:SS [file:line] message [request_id=... locator=...]``.
+
+All logs within a request carry the same ``request_id`` and ``locator``.
 """
 
 from __future__ import annotations
@@ -43,6 +45,9 @@ class JsonFormatter(logging.Formatter):
         attrs = getattr(record, "attrs", None)
         if attrs:
             payload["attrs"] = attrs
+        genAi = getattr(record, "genAi", None)
+        if genAi:
+            payload["gen_ai"] = genAi
         error = getattr(record, "error", None)
         if error:
             payload["error"] = error
@@ -54,9 +59,21 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=False)
 
 
-def setupLogger(level: str = "INFO") -> logging.Logger:
+class TextFormatter(logging.Formatter):
+    def __init__(self) -> None:
+        super().__init__(
+            fmt="%(levelname)s %(asctime)s [%(filename)s:%(lineno)d] %(message)s",
+            datefmt="%m-%d %H:%M:%S",
+        )
+
+    def format(self, record: logging.LogRecord) -> str:
+        base = super().format(record)
+        return f"{base} [request_id={requestIdVar.get()} locator={locatorVar.get()}]"
+
+
+def setupLogger(level: str = "INFO", logFormat: str = "json") -> logging.Logger:
     handler = logging.StreamHandler(sys.stdout)
-    handler.setFormatter(JsonFormatter())
+    handler.setFormatter(JsonFormatter() if logFormat == "json" else TextFormatter())
     root = logging.getLogger("modelport")
     root.handlers.clear()
     root.addHandler(handler)
@@ -69,4 +86,12 @@ def getLogger(name: str) -> logging.Logger:
     return logging.getLogger(f"modelport.{name}")
 
 
-__all__ = ["JsonFormatter", "setupLogger", "getLogger", "requestIdVar", "locatorVar", "traceIdVar"]
+__all__ = [
+    "JsonFormatter",
+    "TextFormatter",
+    "setupLogger",
+    "getLogger",
+    "requestIdVar",
+    "locatorVar",
+    "traceIdVar",
+]
