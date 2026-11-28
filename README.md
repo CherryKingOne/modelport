@@ -142,6 +142,7 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 - [错误码规范](docs/standards/ERROR_CODES.md)
 - [日志规范](docs/standards/LOGGING.md)
 - [指标规范](docs/standards/METRICS.md)
+- [生产多模型日志示例](docs/standards/PRODUCTION_LOGS.md)
 - [架构规划](docs/planning/PLAN.md) / [目录树](docs/planning/DIRECTORY_TREE.md)
 
 ## 参与贡献

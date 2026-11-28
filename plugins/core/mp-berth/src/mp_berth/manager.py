@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any, Callable
 
 from mp_kernel import Service
+from mp_kernel.logging import getLogger
 from mp_seams.model import ModelSpec
 
 from mp_berth.registry import Berth, Registry
+
+logger = getLogger("berth")
 
 ProviderFactory = Callable[[Any, ModelSpec], Any]
 
@@ -39,10 +43,25 @@ class BerthManager(Service):
                 f"(available: {', '.join(self.available_providers()) or 'none'})"
             )
         service = factory(self.ctx, spec)
+        loadStart = time.perf_counter()
         await service.load()
+        loadDuration = round((time.perf_counter() - loadStart) * 1000, 2)
         berth = Berth(id=spec.id, spec=spec, service=service, status="docked")
         self.berths[spec.id] = berth
         self.registry.register(spec)
+        logger.info(
+            "berth.dock",
+            extra={
+                "event": "berth.dock",
+                "attrs": {
+                    "berthId": spec.id,
+                    "modality": spec.modality,
+                    "provider": spec.provider,
+                    "version": spec.version,
+                    "load_duration_ms": loadDuration,
+                },
+            },
+        )
         self.ctx.emit("berth.docked", id=spec.id, modality=spec.modality)
         return berth
 
@@ -52,6 +71,10 @@ class BerthManager(Service):
             raise ValueError(f"unknown berth: {berth_id}")
         await berth.service.unload()
         self.registry.remove(berth_id)
+        logger.info(
+            "berth.depart",
+            extra={"event": "berth.depart", "attrs": {"berthId": berth_id}},
+        )
         self.ctx.emit("berth.departed", id=berth_id)
 
     # ---- lookup -------------------------------------------------------
