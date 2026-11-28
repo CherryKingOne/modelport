@@ -73,6 +73,9 @@ mp dock --id tts-1 --modality tts --provider echo-tts
 | `MP_LOG_LEVEL` | `INFO` |
 | `MP_LOG_FORMAT` | `json` |
 | `MP_ACCESS_LOG` | `json` |
+| `MP_CONFIG` | `~/.modelport/config.toml` |
+
+配置文件为 **TOML**（`~/.modelport/config.toml`，可用 `MP_CONFIG` 覆盖），示例见 `config.example.toml`。
 
 ## 5. 实施阶段
 

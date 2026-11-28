@@ -124,7 +124,7 @@ mp completion bash|zsh|fish
 ```
 
 安装到 PATH：`scripts/install.sh`，或直接 `./bin/mp ...`。
-配置文件：`~/.config/modelport/config.yml`（优先级：flags > env > 配置文件 > 默认）。
+配置文件：`~/.modelport/config.toml`（TOML，优先级：flags > env > 配置文件 > 默认）。
 
 ## API（P0）
 

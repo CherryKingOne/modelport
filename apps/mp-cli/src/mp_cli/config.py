@@ -2,18 +2,18 @@
 
 Priority: CLI flags > environment variables > config file > defaults.
 
-Config file: ``~/.config/modelport/config.yml`` (override with ``MP_CONFIG``).
+Config file: ``~/.modelport/config.toml`` (override with ``MP_CONFIG``).
+Format: TOML (Python 3.12 stdlib ``tomllib``, no extra dependency).
 """
 
 from __future__ import annotations
 
 import os
+import tomllib
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-DEFAULT_CONFIG_PATH = Path.home() / ".config" / "modelport" / "config.yml"
+DEFAULT_CONFIG_PATH = Path.home() / ".modelport" / "config.toml"
 
 CONFIG_KEYS: dict[str, tuple[str, Any]] = {
     "host": ("MP_HOST", "127.0.0.1"),
@@ -34,7 +34,8 @@ def loadConfig() -> dict[str, Any]:
     path = configPath()
     if not path.exists():
         return {}
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    with path.open("rb") as handle:
+        data = tomllib.load(handle)
     return data if isinstance(data, dict) else {}
 
 

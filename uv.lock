@@ -154,7 +154,6 @@ dependencies = [
     { name = "mp-route" },
     { name = "mp-seams" },
     { name = "mp-tts-echo" },
-    { name = "pyyaml" },
 ]
 
 [package.metadata]
@@ -165,7 +164,6 @@ requires-dist = [
     { name = "mp-route", editable = "plugins/core/mp-route" },
     { name = "mp-seams", editable = "packages/mp-seams" },
     { name = "mp-tts-echo", editable = "plugins/tts/mp-tts-echo" },
-    { name = "pyyaml", specifier = ">=6" },
 ]
 
 [[package]]
