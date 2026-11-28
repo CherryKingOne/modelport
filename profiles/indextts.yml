@@ -1,7 +1,0 @@
-# ModelPort IndexTTS profile: base + real IndexTTS TTS provider + route.
-# The concrete IndexTTS release is chosen per berth via config.version
-# (auto by default, which sniffs the checkpoint directory layout).
-plugins:
-  - name: mp-berth
-  - name: mp-tts-indextts
-  - name: mp-route

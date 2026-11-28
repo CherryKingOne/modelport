@@ -1,7 +1,0 @@
-# Demo profile: base + real ONNX model example + echo LLM.
-plugins:
-  - name: mp-berth
-  - name: mp-tts-echo
-  - name: mp-llm-echo
-  - name: mp-example-onnx
-  - name: mp-route

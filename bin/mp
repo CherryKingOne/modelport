@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-# ModelPort CLI wrapper: run `mp` without `uv run`.
-set -euo pipefail
-
-SOURCE="$(readlink -f "${BASH_SOURCE[0]}")"
-ROOT="$(cd "$(dirname "$SOURCE")/.." && pwd)"
-
-cd "$ROOT"
-exec uv run mp "$@"
