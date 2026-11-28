@@ -81,6 +81,13 @@ def create_app(ctx) -> FastAPI:
         )
         return result
 
+    @app.post("/v1/models/{berth_id}/invoke")
+    async def invoke_model(berth_id: str, payload: dict):
+        target = berth.get(berth_id)
+        if target is None:
+            raise HTTPException(status_code=404, detail=f"unknown berth: {berth_id}")
+        return await target.service.invoke(payload)
+
     return app
 
 

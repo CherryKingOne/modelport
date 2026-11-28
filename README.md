@@ -81,6 +81,27 @@ uv run python scripts/check_rules.py   # -> OK
 > 当前为**框架骨架**：真实模型（TTS/ASR/LLM/Image/Video/SoM）在服务器上部署，
 > 在 `packages/mp-runtime` 与 `packages/mp-provider-*` 中实现，无需改动内核。
 
+## 真实模型 Demo（ONNX / MNIST，已跑通）
+
+用 ONNX Runtime 加载一个 26KB 的 MNIST 模型，验证「运行时 → Provider → 泊位 → 网关」全链路：
+
+```bash
+# 1. 下载模型（示例，勿提交到 git）
+mkdir -p /tmp/models
+curl -sSL -o /tmp/models/mnist-12.onnx \
+  https://github.com/onnx/models/raw/main/validated/vision/classification/mnist/model/mnist-12.onnx
+
+# 2. 启动 demo profile
+uv run mp serve --profile profiles/demo.yml --port 8001
+
+# 3. 进港 + 调用
+curl -s -X POST localhost:8001/v1/berths -H 'Content-Type: application/json' \
+  -d '{"id":"mnist-1","modality":"demo","provider":"onnx-demo","config":{"model_path":"/tmp/models/mnist-12.onnx"}}'
+curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
+  -H 'Content-Type: application/json' -d '{}'
+# -> {"label":6,"scores":[...]}  (真实推理结果)
+```
+
 ## API（P0）
 
 | 方法 | 路径 | 说明 |
@@ -90,6 +111,7 @@ uv run python scripts/check_rules.py   # -> OK
 | POST | `/v1/berths` | 进港（创建泊位） |
 | DELETE | `/v1/berths/{id}` | 离港 |
 | POST | `/v1/tts/synthesize` | TTS 调用（当前 echo 后端） |
+| POST | `/v1/models/{id}/invoke` | 通用调用（任意 provider，透传 payload） |
 
 ## 核心特性（规划中）
 

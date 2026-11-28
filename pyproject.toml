@@ -9,6 +9,7 @@ dependencies = [
   "mp-seams",
   "mp-berth",
   "mp-provider-echo",
+  "mp-provider-onnx-demo",
   "mp-runtime",
   "mp-route",
   "mp-cli",
@@ -23,6 +24,7 @@ mp-kernel = { workspace = true }
 mp-seams = { workspace = true }
 mp-berth = { workspace = true }
 mp-provider-echo = { workspace = true }
+mp-provider-onnx-demo = { workspace = true }
 mp-runtime = { workspace = true }
 mp-route = { workspace = true }
 mp-cli = { workspace = true }

@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import urllib.request
 
-from mp_berth import BerthPlugin
 from mp_kernel import Context, load_profile
-from mp_provider_echo import EchoProviderPlugin
 
-# Plugin name -> class. New plugins register here (config-driven assembly).
+# Plugin name -> (module path, class name). Loaded lazily so heavy providers
+# (e.g. onnxruntime) are only imported when their profile entry is used.
 PLUGIN_REGISTRY = {
-    "mp-berth": BerthPlugin,
-    "mp-provider-echo": EchoProviderPlugin,
+    "mp-berth": ("mp_berth", "BerthPlugin"),
+    "mp-provider-echo": ("mp_provider_echo", "EchoProviderPlugin"),
+    "mp-provider-onnx-demo": ("mp_provider_onnx_demo", "OnnxDemoProviderPlugin"),
 }
 
 DEFAULT_PROFILE = "profiles/base.yml"
@@ -25,9 +26,11 @@ def build_context(profilePath: str) -> Context:
     for entry in load_profile(profilePath):
         if entry.disabled:
             continue
-        pluginClass = PLUGIN_REGISTRY.get(entry.name)
-        if pluginClass is None:
+        target = PLUGIN_REGISTRY.get(entry.name)
+        if target is None:
             raise SystemExit(f"unknown plugin in profile: {entry.name}")
+        moduleName, className = target
+        pluginClass = getattr(importlib.import_module(moduleName), className)
         ctx.plugin(pluginClass(), entry.config)
     return ctx
 
