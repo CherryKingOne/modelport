@@ -64,6 +64,27 @@ curl -s -X POST http://127.0.0.1:8000/v1/tts/synthesize \
 mp depart --id tts-1
 ```
 
+> **国内加速（中国大陆网络必看）**：`uv sync` 默认从 `files.pythonhosted.org` 拉包，
+> 在国内常出现 `Failed to download ... network timeout`（`UV_HTTP_TIMEOUT` 30s 超时）。
+> 任选一个镜像源，并同时加大超时：
+>
+> ```bash
+> # 方法一：清华源
+> UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple UV_HTTP_TIMEOUT=180 uv sync
+>
+> # 方法二：腾讯云源
+> UV_DEFAULT_INDEX=https://mirrors.cloud.tencent.com/pypi/simple UV_HTTP_TIMEOUT=180 uv sync
+> ```
+>
+> 也可写入 `uv.toml` 永久生效（团队共享）：
+>
+> ```toml
+> [[index]]
+> name = "tsinghua"
+> url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+> default = true
+> ```
+
 离线自检（无需起服务）：
 
 ```bash

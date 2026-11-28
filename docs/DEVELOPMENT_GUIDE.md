@@ -45,6 +45,10 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 # 同步依赖
 uv sync
 
+# 国内网络：uv sync 超时（UV_HTTP_TIMEOUT 30s）时，改用镜像源并加大超时
+UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple UV_HTTP_TIMEOUT=180 uv sync
+# 或：UV_DEFAULT_INDEX=https://mirrors.cloud.tencent.com/pypi/simple UV_HTTP_TIMEOUT=180 uv sync
+
 # 启动（默认 base profile）
 uv run mp serve --port 8000
 
