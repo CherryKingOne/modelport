@@ -23,6 +23,7 @@ class DockRequest(BaseModel):
     modality: str
     provider: str
     version: str = "latest"
+    model_path: str | None = None
     config: dict[str, Any] = {}
 
 
@@ -102,12 +103,15 @@ def create_app(ctx) -> FastAPI:
 
     @app.post("/v1/berths")
     async def dock(req: DockRequest):
+        config = dict(req.config)
+        if req.model_path:
+            config["model_path"] = req.model_path
         spec = ModelSpec(
             id=req.id,
             modality=req.modality,
             provider=req.provider,
             version=req.version,
-            config=req.config,
+            config=config,
         )
         try:
             berth_obj = await berth.dock(spec)

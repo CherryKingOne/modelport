@@ -173,6 +173,7 @@ source = { editable = "plugins/examples/mp-example-onnx" }
 dependencies = [
     { name = "mp-berth" },
     { name = "mp-kernel" },
+    { name = "mp-runtime" },
     { name = "mp-seams" },
     { name = "numpy" },
     { name = "onnxruntime" },
@@ -182,6 +183,7 @@ dependencies = [
 requires-dist = [
     { name = "mp-berth", editable = "plugins/core/mp-berth" },
     { name = "mp-kernel", editable = "packages/mp-kernel" },
+    { name = "mp-runtime", editable = "packages/mp-runtime" },
     { name = "mp-seams", editable = "packages/mp-seams" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "onnxruntime", specifier = ">=1.17" },

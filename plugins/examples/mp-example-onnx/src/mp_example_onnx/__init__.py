@@ -14,6 +14,8 @@ from typing import Any
 import numpy as np
 import onnxruntime as ort
 from mp_kernel import Plugin
+from mp_kernel.errors import ModelPortError
+from mp_runtime.base import resolveModelPath
 from mp_seams.model import ModelService
 
 
@@ -23,8 +25,19 @@ class OnnxDemoProvider(ModelService):
     async def load(self) -> None:
         modelPath = self.spec.config.get("model_path")
         if not modelPath:
-            raise ValueError("onnx-demo provider requires config.model_path")
-        self.session = ort.InferenceSession(modelPath, providers=["CPUExecutionProvider"])
+            raise ModelPortError(
+                "MODEL_NOT_FOUND",
+                detail="config.model_path is required",
+                metadata={"berthId": self.spec.id},
+            )
+        resolved = resolveModelPath(modelPath)
+        if not resolved.exists():
+            raise ModelPortError(
+                "MODEL_NOT_FOUND",
+                detail=f"model file not found: {resolved}",
+                metadata={"modelPath": str(resolved), "berthId": self.spec.id},
+            )
+        self.session = ort.InferenceSession(str(resolved), providers=["CPUExecutionProvider"])
         self.inputName = self.session.get_inputs()[0].name
         await super().load()
 
