@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from mp_kernel.errors import ModelPortError, makeLocator
-from mp_kernel.logging import getLogger, locatorVar, requestIdVar
+from mp_kernel.logging import getLogger, locatorVar, requestIdVar, traceIdVar
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -99,6 +99,10 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         requestId = request.headers.get("X-Request-Id") or "req_" + secrets.token_hex(4)
         requestIdVar.set(requestId)
         locatorVar.set("-")
+        traceparent = request.headers.get("traceparent", "")
+        parts = traceparent.split("-")
+        traceId = parts[1] if len(parts) >= 3 and len(parts[1]) == 32 else secrets.token_hex(16)
+        traceIdVar.set(traceId)
         start = time.perf_counter()
         response = await call_next(request)
         durationMs = round((time.perf_counter() - start) * 1000, 2)
@@ -108,6 +112,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             response.headers["X-ModelPort-Locator"] = locator
         locatorVar.set(locator)
         response.headers["X-Request-Id"] = requestId
+        response.headers["X-Trace-Id"] = traceId
         accessLog = getattr(request.app.state, "accessLog", "json")
         if accessLog == "json":
             logger.info(

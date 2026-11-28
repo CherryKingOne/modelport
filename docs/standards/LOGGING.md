@@ -34,7 +34,7 @@
 | `message` | 简短说明 |
 | `request_id` | 请求链路 ID |
 | `locator` | 定位码（与响应头/错误体一致） |
-| `trace_id` | W3C trace id（无则 `-`） |
+| `trace_id` | W3C trace id（读 `traceparent`，缺失自动生成） |
 | `source` | `file` / `line` / `function`，用于精准定位代码 |
 
 可选：`attrs`（结构化上下文）、`error`、`http`、`exception`。
@@ -147,4 +147,5 @@ grep '"level": "ERROR"' app.log
 
 - **格式**：`--log-format json`（默认，结构化）或 `text`（vLLM 风格 `LEVEL MM-DD HH:MM:SS [file:line] message`）。
 - **指标**：`/metrics` 使用 Prometheus 文本格式，前缀 `mp:`（对应 vLLM 的 `vllm:`），含延迟/Token/请求数直方图与计数，见 `docs/standards/METRICS.md`。
-- **追踪**：`trace_id` 预留，接入 OTel 后自动关联 `gen_ai` span。
+- **追踪**：`trace_id` 已启用——优先读取 W3C `traceparent` 头，缺失则自动生成 32 位十六进制；响应头 `X-Trace-Id` 回传，日志 `trace_id` 与之一致，可直接用 trace 串联跨服务调用。
+- **级别**：`--log-level DEBUG|INFO|WARN|ERROR|FATAL`（默认 INFO）。

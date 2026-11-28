@@ -54,7 +54,7 @@ def cmdServe(args) -> None:
     from mp_kernel.logging import setupLogger
     from mp_route import create_app
 
-    setupLogger("INFO", args.log_format)
+    setupLogger(args.log_level, args.log_format)
     ctx = build_context(args.profile)
     app = ctx.get("route") if ctx.has("route") else create_app(ctx)
     app.state.accessLog = args.access_log
@@ -104,6 +104,12 @@ def buildParser() -> argparse.ArgumentParser:
         choices=["json", "text"],
         default="json",
         help="application log format: json (default) / text (vLLM-like)",
+    )
+    serveParser.add_argument(
+        "--log-level",
+        choices=["DEBUG", "INFO", "WARN", "ERROR", "FATAL"],
+        default="INFO",
+        help="application log level (default INFO)",
     )
     serveParser.set_defaults(func=cmdServe)
 
