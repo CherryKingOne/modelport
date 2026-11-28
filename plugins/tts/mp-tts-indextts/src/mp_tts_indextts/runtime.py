@@ -56,7 +56,17 @@ def versionTag(version: str) -> str:
 
 
 class RuntimeManager:
-    """Creates and caches one isolated venv per IndexTTS version."""
+    """Resolves an IndexTTS runtime, reusing an existing one when possible.
+
+    Resolution order (first hit wins):
+
+    1. ``config.python`` -- an explicit interpreter that already has ``indextts``.
+    2. ``config.repo_path`` -- a clone with its own ``.venv`` (the official
+       ``uv sync --all-extras`` layout); that venv's python is reused as-is.
+    3. ``runtimeRoot/indextts-<version>`` -- a previously provisioned venv.
+    4. Otherwise a private venv is created (system Python 3.11 preferred, and
+       only then a uv-downloaded interpreter).
+    """
 
     def __init__(
         self,
@@ -66,6 +76,7 @@ class RuntimeManager:
         pythonVersion: str | None = None,
         indexUrl: str | None = None,
         progress: Any = None,
+        python: str | None = None,
     ) -> None:
         self.version = str(version)
         self.tag = versionTag(self.version)
@@ -75,8 +86,10 @@ class RuntimeManager:
             self.pythonVersion = DEFAULT_PYTHON_VERSION
         self.indexUrl = indexUrl
         self.progress = progress
+        self.explicitPython = python
         root = Path(runtimeRoot or DEFAULT_RUNTIME_ROOT).expanduser()
         self.runtimeDir = root / f"indextts-{self.version}"
+        self.reused = False
 
     def notify(self, stage: str, percent: float, detail: str = "") -> None:
         if self.progress is not None:
@@ -90,6 +103,27 @@ class RuntimeManager:
     @property
     def marker(self) -> Path:
         return self.runtimeDir / ".mp-installed"
+
+    def repoVenvPython(self) -> Path | None:
+        """The ``.venv`` inside an official clone, created by ``uv sync``."""
+        if not self.repoPath:
+            return None
+        candidate = Path(self.repoPath).expanduser() / ".venv" / "bin" / "python"
+        return candidate if candidate.is_file() else None
+
+    def hasIndextts(self, interpreter: Path) -> bool:
+        """True when ``interpreter`` can already import the upstream package."""
+        try:
+            result = subprocess.run(
+                [str(interpreter), "-c", "import indextts"],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return result.returncode == 0
 
     def spec(self) -> str:
         """The pip requirement string for this runtime."""
@@ -174,10 +208,44 @@ class RuntimeManager:
             ) from None
         return subprocess.CompletedProcess(args, process.returncode, "\n".join(lines), "")
 
+    def reuseExisting(self) -> Path | None:
+        """Reuse a user-provided or clone-local interpreter that has indextts."""
+        if self.explicitPython:
+            candidate = Path(self.explicitPython).expanduser()
+            if candidate.is_file() and self.hasIndextts(candidate):
+                self.notify("using configured python", 65, str(candidate))
+                self.reused = True
+                return candidate
+            raise ModelPortError(
+                "BERTH_LOAD_FAILED",
+                detail=(
+                    f"config.python points at {candidate} but it cannot import 'indextts'. "
+                    "Install the official repo into that interpreter first."
+                ),
+                metadata={"python": str(candidate)},
+            )
+
+        repoVenv = self.repoVenvPython()
+        if repoVenv is not None and self.hasIndextts(repoVenv):
+            self.notify("using repo venv", 65, str(repoVenv))
+            self.reused = True
+            return repoVenv
+
+        return None
+
     def ensure(self) -> Path:
-        """Create the venv and install upstream if not already provisioned."""
+        """Return an interpreter that can run the upstream package.
+
+        Reuses an existing environment whenever one is available, so a normal
+        ``git clone && uv sync --all-extras`` install needs no extra setup.
+        """
+        reused = self.reuseExisting()
+        if reused is not None:
+            return reused
+
         if self.marker.is_file() and self.marker.read_text(encoding="utf-8").strip() == self.signature():
             self.notify("runtime cached", 65, str(self.runtimeDir))
+            self.reused = True
             return self.python
 
         uv = self.uvBinary()

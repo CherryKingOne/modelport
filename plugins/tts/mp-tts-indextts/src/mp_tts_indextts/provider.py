@@ -88,6 +88,7 @@ class IndexTTSProvider(TTSProvider):
             pythonVersion=config.get("python_version"),
             indexUrl=config.get("index_url"),
             progress=self.report,
+            python=config.get("python"),
         )
         self.report("provisioning runtime", 20, f"venv {self.runtime.runtimeDir}")
         self.python = self.runtime.ensure()
@@ -335,11 +336,33 @@ def preflight(config: dict[str, Any]) -> dict[str, Any]:
         repoPath=config.get("repo_path"),
         pythonVersion=config.get("python_version"),
         indexUrl=config.get("index_url"),
+        python=config.get("python"),
     )
     add("runtime_cached", manager.marker.is_file(), str(manager.runtimeDir))
-    add("python", manager.findSystemPython() is not None, manager.findSystemPython() or "uv will download it")
+
+    repoVenv = manager.repoVenvPython()
+    add("repo_venv", repoVenv is not None, str(repoVenv) if repoVenv else "no .venv in repo_path")
+
+    if config.get("python"):
+        configured = Path(str(config["python"])).expanduser()
+        add("python", configured.is_file(), f"{configured} (config.python)")
+    elif repoVenv is not None:
+        add("python", True, f"{repoVenv} (from repo .venv)")
+    else:
+        system = manager.findSystemPython()
+        add("python", system is not None, system or f"uv will download {manager.pythonVersion}")
+
     add("uv", shutil.which("uv") is not None, shutil.which("uv") or "not found in PATH")
     add("spec", True, manager.spec())
+
+    # A reusable interpreter means no provisioning is needed at all.
+    reusable = bool(config.get("python")) or repoVenv is not None or manager.marker.is_file()
+    if reusable:
+        report["reusable"] = True
+        for check in report["checks"]:
+            if check["name"] in ("runtime_cached", "repo_venv", "python"):
+                check["ok"] = True
+        report["ok"] = all(check["ok"] for check in report["checks"])
     return report
 
 

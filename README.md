@@ -131,20 +131,25 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 ## 真实 TTS：IndexTTS 全系（1.0 / 1.5 / 2 / 2.5）
 
 一个插件 `mp-tts-indextts` 覆盖整个 IndexTTS 系列，版本按模型目录自动嗅探。
-**无需 clone 仓库、无需装包**——首次进港时插件自动把官方运行时装进独立 venv 并缓存。
+按官方方式装好仓库（`git clone && uv sync --all-extras`）后，插件**直接复用其 `.venv`**，
+无需另建环境。
 
 ```bash
 # 1. 启动服务
 uv run mp serve --profile profiles/indextts.yml --port 8000
 
-# 2. 进港（首次会自动装运行时，耗时几分钟；之后秒开）
+# 2. 进港（复用 index-tts/.venv）
 MODEL=/data/models/IndexTTS-2.5
-mp dock --id tts-1 --modality tts --provider indextts --model-path $MODEL --progress
+REPO=/data/index-tts
+mp dock --id tts-1 --modality tts --provider indextts \
+  --model-path $MODEL --config "{\"repo_path\":\"$REPO\"}" --progress
 
 # 3. 合成
 mp tts --model tts-1 --text "你好世界" --voice ref.wav --out hello.wav
 mp tts --model tts-1 --text "Hello" --voice ref.wav --lang EN --out en.wav   # 2.5 多语言
 ```
+
+预检（不装任何东西）：`mp doctor --model-path $MODEL --config "{\"repo_path\":\"$REPO\"}"`
 
 完整参数（情感控制、语速、BF16/DeepSpeed、离线部署）见 [`docs/guides/INDEXTTS.md`](docs/guides/INDEXTTS.md)。
 

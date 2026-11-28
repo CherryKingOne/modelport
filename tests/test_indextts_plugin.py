@@ -87,6 +87,22 @@ def testRuntimeSpec() -> None:
     assert local.spec().startswith("-e /tmp/kilo2/fake-index")
 
 
+def testRepoVenvReuse() -> None:
+    """A clone with its own .venv is reused instead of provisioning a new one."""
+    repo = Path(tempfile.mkdtemp(prefix="mp-indextts-repo-"))
+    venvPython = repo / ".venv" / "bin" / "python"
+    venvPython.parent.mkdir(parents=True)
+    venvPython.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    venvPython.chmod(0o755)
+
+    manager = RuntimeManager("2.5", repoPath=str(repo))
+    assert manager.repoVenvPython() == venvPython
+
+    # No .venv -> nothing to reuse.
+    bare = RuntimeManager("2.5", repoPath=str(Path(tempfile.mkdtemp(prefix="mp-indextts-bare-"))))
+    assert bare.repoVenvPython() is None
+
+
 async def testMissingModelPath() -> None:
     ctx = Context()
     ctx.plugin(BerthPlugin())
@@ -156,6 +172,7 @@ async def main() -> None:
     testAdapterCapabilities()
     testVersionTags()
     testRuntimeSpec()
+    testRepoVenvReuse()
     await testMissingModelPath()
     await testUnknownVersion()
     await testMissingVoice()
