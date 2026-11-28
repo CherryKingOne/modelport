@@ -1,35 +1,26 @@
 # IndexTTS 接入（全系版本：1.0 / 1.5 / 2 / 2.5）
 
-> 一个插件 `mp-tts-indextts` 覆盖整个 IndexTTS 系列。版本差异（导入路径、构造参数、
-> `infer` 参数）由 `adapters.py` 里的适配器吸收，Provider 本身与版本无关。
+> 一个插件 `mp-tts-indextts` 覆盖整个 IndexTTS 系列。**你不需要 clone 任何仓库、不需要装任何包**——
+> 首次 `mp dock` 时插件自动把对应版本的官方运行时装进独立 venv 并缓存。
 
-## 1. 前置条件
+## 1. 为什么是独立 venv
 
-IndexTTS 官方仓库不是 PyPI 包，插件不会替你下载。二选一：
+上游 `indextts` 有两个硬约束，决定了它不能作为 ModelPort 的依赖：
 
-**方式一（推荐）：指向本地 clone，不装包**
+| | ModelPort | indextts |
+|---|---|---|
+| 发布渠道 | PyPI 工作区 | **不在 PyPI**，只能从 git tag 装 |
+| Python | `>=3.12` | `>=3.10,<3.12` |
 
-```bash
-cd /mnt/workspace
-git clone https://github.com/index-tts/index-tts.git
-cd index-tts
-uv sync --all-extras --default-index https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
+版本冲突 + 非 PyPI，所以插件为每个 IndexTTS 版本建一个私有 venv，用子进程 worker 通信。
+好处：互不污染，多版本可共存，卸载干净。
+
+缓存目录（默认 `~/.modelport/runtimes/`）：
+
 ```
-
-进港时传 `--config '{"repo_path":"/mnt/workspace/index-tts"}'`，插件会把它加进
-`sys.path`，之后 `import indextts` 就能成功。
-
-**方式二：装进当前环境**
-
-```bash
-cd /mnt/workspace/index-tts
-uv pip install -e .          # 或 uv add --editable /mnt/workspace/index-tts
+~/.modelport/runtimes/indextts-2.5/     # 2.5 专用 venv
+~/.modelport/runtimes/indextts-2/       # 2 专用 venv
 ```
-
-装好后无需 `repo_path`。
-
-> 首次运行会往模型目录的 `hf_cache/` 补下 w2v-bert / campplus / bigvgan，
-> 所以**模型目录必须可写**。国内建议 `export HF_ENDPOINT=https://hf-mirror.com`。
 
 ## 2. 启动服务
 
@@ -42,29 +33,16 @@ uv run mp serve --profile profiles/indextts.yml --port 8000
 
 ```bash
 MODEL=/mnt/workspace/modelport/models/IndexTeam/IndexTTS-2.5
-REPO=/mnt/workspace/index-tts
 
 mp dock --id tts-1 --modality tts --provider indextts \
   --model-path $MODEL \
-  --config "{\"repo_path\":\"$REPO\"}" \
   --progress
 ```
 
-成功返回 `{"id":"tts-1","status":"docked"}`。`config.version` 默认 `auto`，按目录内容嗅探：
+首次进港会：建 venv → 从 git 装 `indextts@v2.5.0` → 起 worker → 加载权重。
+**这一步耗时较长（下载 torch 等，约几分钟）**，之后所有进港秒开。
 
-| 目录特征 | 识别版本 |
-|---|---|
-| 有 `codec.pth` | 2.5 |
-| 有 `bpe.model` | 1.5 |
-| 只有 `config.yaml` | 2 |
-
-需要固定版本时显式指定：
-
-```bash
-mp dock --id tts-1 --modality tts --provider indextts \
-  --model-path $MODEL \
-  --config '{"repo_path":"/mnt/workspace/index-tts","version":"2.5","use_bf16":true}'
-```
+成功返回 `{"id":"tts-1","status":"docked"}`。
 
 ## 4. 调用
 
@@ -87,14 +65,35 @@ curl -X POST localhost:8000/v1/tts/synthesize -H 'Content-Type: application/json
   -d '{"text":"你好世界","voice":"ref.wav","lang":"ZH"}'
 ```
 
-## 5. 配置项（`--config` / profile）
+## 5. 版本自动识别
+
+`config.version` 默认 `auto`，按模型目录内容嗅探：
+
+| 目录特征 | 识别版本 | 装的 tag |
+|---|---|---|
+| 有 `codec.pth` | 2.5 | `v2.5.0` |
+| 有 `bpe.model` | 1.5 | `v1.5.0` |
+| 只有 `config.yaml` | 2 | `v2.0.0` |
+
+需要固定版本或让多个版本共存时显式指定：
+
+```bash
+mp dock --id tts-v2 --modality tts --provider indextts \
+  --model-path /data/models/IndexTTS-2 \
+  --config '{"version":"2","use_fp16":true}'
+```
+
+## 6. 配置项（`--config` / profile）
 
 | 键 | 适用版本 | 说明 |
 |---|---|---|
 | `model_path` | 全部 | 模型目录（必填） |
-| `repo_path` | 全部 | index-tts 仓库 clone 路径，加入 `sys.path` |
 | `version` | 全部 | `auto`/`1`/`1.5`/`2`/`2.5`，默认 `auto` |
 | `voice` | 全部 | 默认参考音频，payload 未传时使用 |
+| `runtime_root` | 全部 | venv 缓存根目录，默认 `~/.modelport/runtimes` |
+| `python_version` | 全部 | 运行时 Python，默认 `3.11` |
+| `index_url` | 全部 | 额外 wheel 源（如公司镜像） |
+| `repo_path` | 全部 | 本地 index-tts clone（离线场景，装 `-e`） |
 | `lang` | 2.5 | 默认语言，默认 `ZH` |
 | `use_bf16` | 2.5 | BF16 推理（省显存） |
 | `use_fp16` | 2 | FP16 推理 |
@@ -109,7 +108,7 @@ curl -X POST localhost:8000/v1/tts/synthesize -H 'Content-Type: application/json
 | `use_random` | 2 / 2.5 | 情感随机采样（降低音色保真度） |
 | `max_text_tokens_per_segment` | 全部 | 分句最大 token，默认 120 |
 
-## 6. 请求级 payload（`invoke` / `/v1/models/{id}/invoke`）
+## 7. 请求级 payload（`invoke` / `/v1/models/{id}/invoke`）
 
 `text`、`voice`、`speed`、`lang`、`emo_audio_prompt`、`emo_alpha`、`emo_vector`、
 `use_emo_text`、`emo_text`、`use_random`、`duration_factor`、
@@ -117,26 +116,44 @@ curl -X POST localhost:8000/v1/tts/synthesize -H 'Content-Type: application/json
 
 未传的字段回落到 berth 配置；`speed` 在 2.5 上换算为 `duration_factor = 1/speed`。
 
-## 7. 错误
+## 8. 离线 / 内网部署
+
+无法访问 GitHub 时，用本地 clone 代替 git 安装：
+
+```bash
+mp dock --id tts-1 --modality tts --provider indextts \
+  --model-path $MODEL \
+  --config '{"repo_path":"/data/index-tts"}'
+```
+
+配合内网 wheel 源：
+
+```bash
+--config '{"index_url":"https://mirrors.aliyun.com/pypi/simple"}'
+```
+
+## 9. 错误
 
 | reason | 触发 |
 |---|---|
 | `MODEL_NOT_FOUND` | `model_path` 缺失/目录不存在/参考音频找不到 |
 | `ENGINE_UNSUPPORTED` | `version` 不在 1/1.5/2/2.5/auto |
 | `INVALID_REQUEST` | 未提供参考音频、text 为空 |
-| `BERTH_LOAD_FAILED` | `indextts.*` 导入失败（未装官方仓库且未设 `repo_path`） |
+| `BERTH_LOAD_FAILED` | venv 创建失败、上游安装失败、worker 启动/超时 |
 | `INFERENCE_FAILED` | 上游推理抛异常或产出空音频 |
 
-## 8. 代码位置
+## 10. 代码位置
 
 ```text
 plugins/tts/mp-tts-indextts/
 ├── pyproject.toml
 └── src/mp_tts_indextts/
     ├── __init__.py      # 导出
-    ├── adapters.py      # 各版本适配器 + 版本嗅探
-    └── provider.py      # IndexTTSProvider / IndexTTSProviderPlugin
+    ├── adapters.py      # 各版本适配器 + 版本嗅探（供文档/校验用）
+    ├── runtime.py       # 独立 venv 供给 + 版本→git tag 映射
+    ├── worker.py        # 跑在 venv 内的自包含推理进程
+    └── provider.py      # IndexTTSProvider / Plugin（管 worker 生命周期）
 ```
 
-新增 IndexTTS 版本时，只需在 `adapters.py` 加一个 `IndexTTSAdapter` 子类并挂到
-`ADAPTERS`，Provider 无需改动。
+新增 IndexTTS 版本时：在 `runtime.py` 的 `VERSION_TAGS` 加 tag，在 `worker.py`
+的 `buildAdapter` 加分支，并在 `adapters.py` 挂一个适配器（供 `auto` 嗅探）。

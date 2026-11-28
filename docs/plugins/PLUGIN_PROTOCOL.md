@@ -105,7 +105,7 @@ class MyProviderPlugin(Plugin):
 | `mp-berth` | `plugins/core/mp-berth` | 核心 | 服务 `berth` |
 | `mp-route` | `plugins/core/mp-route` | 核心 | 服务 `route`（FastAPI） |
 | `mp-tts-echo` | `plugins/tts/mp-tts-echo` | TTS | 工厂 `echo-tts` |
-| `mp-tts-indextts` | `plugins/tts/mp-tts-indextts` | TTS | 工厂 `indextts`（IndexTTS 全系） |
+| `mp-tts-indextts` | `plugins/tts/mp-tts-indextts` | TTS | 工厂 `indextts`（IndexTTS 全系，运行时自动装到独立 venv） |
 | `mp-example-onnx` | `plugins/examples/mp-example-onnx` | 示例 | 工厂 `onnx-demo` |
 | `mp-asr-*` / `mp-llm-*` / `mp-image-*` / `mp-video-*` / `mp-som-*` | `plugins/<modality>/` | 模态 | 规划 |
 | `mp-auth` / `mp-metrics` / ... | `plugins/platform/` | 横切 | 规划 |

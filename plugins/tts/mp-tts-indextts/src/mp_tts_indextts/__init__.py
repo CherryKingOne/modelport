@@ -4,6 +4,9 @@ One plugin covers the whole IndexTTS family (1.0 / 1.5 / 2 / 2.5). The concrete
 release is chosen per berth via ``config.version`` (``auto`` by default, which
 sniffs the checkpoint directory layout).
 
+The upstream ``indextts`` package is provisioned automatically into an isolated
+virtualenv on first dock -- the user never clones or installs anything.
+
 Usage::
 
     mp dock --id tts-1 --modality tts --provider indextts \\
@@ -20,12 +23,12 @@ from mp_tts_indextts.adapters import (
     detectVersion,
     getAdapter,
 )
-from mp_tts_indextts.provider import IndexTTSProvider, IndexTTSProviderPlugin, ensureRepoOnPath
+from mp_tts_indextts.provider import IndexTTSProvider, IndexTTSProviderPlugin
+from mp_tts_indextts.runtime import RuntimeManager, VERSION_TAGS, versionTag
 
 __all__ = [
     "IndexTTSProvider",
     "IndexTTSProviderPlugin",
-    "ensureRepoOnPath",
     "IndexTTSAdapter",
     "IndexTTSV1Adapter",
     "IndexTTSV2Adapter",
@@ -33,4 +36,7 @@ __all__ = [
     "ADAPTERS",
     "detectVersion",
     "getAdapter",
+    "RuntimeManager",
+    "versionTag",
+    "VERSION_TAGS",
 ]

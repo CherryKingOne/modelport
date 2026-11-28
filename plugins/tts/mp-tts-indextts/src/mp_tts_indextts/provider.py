@@ -1,30 +1,24 @@
-"""IndexTTS provider: one adapter for the whole IndexTTS family.
+"""IndexTTS provider: one plugin for the whole IndexTTS family.
 
-The provider is version agnostic. It resolves the model directory, picks an
-adapter (``auto`` sniffs the layout, or pin ``version`` in the config), builds
-the upstream model once on ``load()`` and reuses it for every ``invoke()``.
+The upstream ``indextts`` package cannot be a ModelPort dependency: it is not on
+PyPI and pins ``requires-python >=3.10,<3.12`` while ModelPort needs ``>=3.12``.
+So the plugin provisions a private virtualenv per IndexTTS version on first dock
+and talks to a self-contained worker inside it over newline-delimited JSON.
 
-The upstream ``indextts`` package is not on PyPI. Either install the official
-repo into the environment, or point ``config.repo_path`` at a local clone and
-the provider prepends it to ``sys.path`` on load.
-
-Docking::
+The user never clones anything. Docking is the whole story::
 
     mp dock --id tts-1 --modality tts --provider indextts \
-      --model-path /data/models/IndexTTS-2.5 \
-      --config '{"repo_path":"/data/index-tts"}'
+      --model-path /data/models/IndexTTS-2.5
 
-Calling::
-
-    mp tts --model tts-1 --text "你好世界" --voice ref.wav --out hello.wav
+The first dock downloads the upstream package (cached afterwards under
+``~/.modelport/runtimes/indextts-<version>``); later docks reuse it.
 """
 
 from __future__ import annotations
 
 import base64
-import os
-import sys
-import tempfile
+import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -33,32 +27,18 @@ from mp_kernel.errors import ModelPortError
 from mp_kernel.logging import getLogger
 from mp_runtime.base import resolveModelPath
 from mp_seams.tts import TTSProvider, TTSRequest, TTSResult
-from mp_tts_indextts.adapters import detectVersion, getAdapter
+from mp_tts_indextts.adapters import detectVersion
+from mp_tts_indextts.runtime import RuntimeManager
 
 logger = getLogger("indextts")
 
 DEFAULT_MAX_TEXT_TOKENS = 120
-
-
-def ensureRepoOnPath(repoPath: str | None) -> str | None:
-    """Prepend an index-tts clone to ``sys.path`` so ``indextts`` is importable."""
-    if not repoPath:
-        return None
-    resolved = resolveModelPath(repoPath)
-    if not resolved.is_dir():
-        raise ModelPortError(
-            "MODEL_NOT_FOUND",
-            detail=f"repo_path is not a directory: {resolved}",
-            metadata={"repoPath": str(resolved)},
-        )
-    entry = str(resolved)
-    if entry not in sys.path:
-        sys.path.insert(0, entry)
-    return entry
+WORKER_PATH = Path(__file__).resolve().parent / "worker.py"
+READY_TIMEOUT = 3600
 
 
 class IndexTTSProvider(TTSProvider):
-    """TTS provider backed by an IndexTTS checkpoint directory."""
+    """TTS provider backed by an isolated IndexTTS runtime."""
 
     modality = "tts"
 
@@ -82,28 +62,109 @@ class IndexTTSProvider(TTSProvider):
         version = config.get("version") or "auto"
         if str(version).lower() == "auto":
             version = detectVersion(modelDir)
-        self.adapter = getAdapter(str(version))
+
         self.modelDir = modelDir
-        self.repoPath = ensureRepoOnPath(config.get("repo_path"))
-        self.model = self.adapter.createModel(modelDir, config)
         self.defaultVoice = config.get("voice")
+        self.runtime = RuntimeManager(
+            version=str(version),
+            runtimeRoot=config.get("runtime_root"),
+            repoPath=config.get("repo_path"),
+            pythonVersion=config.get("python_version"),
+            indexUrl=config.get("index_url"),
+        )
+        self.python = self.runtime.ensure()
+        self.process = self.startWorker(config)
         logger.info(
             "indextts.load",
             extra={
                 "event": "indextts.load",
                 "attrs": {
                     "berthId": self.spec.id,
-                    "version": self.adapter.version,
+                    "version": self.runtime.version,
                     "modelPath": str(modelDir),
-                    "repoPath": self.repoPath,
+                    "runtimeDir": str(self.runtime.runtimeDir),
                 },
             },
         )
         await super().load()
 
     async def unload(self) -> None:
-        self.model = None
+        self.stopWorker()
+        self.process = None
         await super().unload()
+
+    # ---- worker lifecycle -----------------------------------------------
+    def workerConfig(self, config: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "model_dir": str(self.modelDir),
+            "version": self.runtime.version,
+            "options": {
+                key: config[key]
+                for key in (
+                    "use_bf16",
+                    "use_fp16",
+                    "use_cuda_kernel",
+                    "use_deepspeed",
+                    "use_accel",
+                    "use_torch_compile",
+                    "use_qwen_emo",
+                    "device",
+                )
+                if key in config
+            },
+        }
+
+    def startWorker(self, config: dict[str, Any]) -> subprocess.Popen:
+        payload = json.dumps(self.workerConfig(config), ensure_ascii=False)
+        process = subprocess.Popen(
+            [str(self.python), str(WORKER_PATH), payload],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=None,
+            text=True,
+            bufsize=1,
+        )
+        ready = self.readReply(process, timeout=READY_TIMEOUT)
+        if not ready.get("ok"):
+            self.stopWorker()
+            raise ModelPortError(
+                "BERTH_LOAD_FAILED",
+                detail=f"IndexTTS runtime failed to start: {ready.get('error')}",
+                metadata={"version": self.runtime.version, "berthId": self.spec.id},
+            )
+        return process
+
+    def stopWorker(self) -> None:
+        process = getattr(self, "process", None)
+        if process is None:
+            return
+        try:
+            if process.stdin is not None:
+                process.stdin.write(json.dumps({"op": "quit"}) + "\n")
+                process.stdin.flush()
+            process.wait(timeout=30)
+        except Exception:
+            process.kill()
+        finally:
+            self.process = None
+
+    def readReply(self, process: subprocess.Popen, timeout: int) -> dict[str, Any]:
+        """Read one JSON line from the worker, guarded by a timeout."""
+        import select
+
+        if process.stdout is None:
+            raise ModelPortError("BERTH_LOAD_FAILED", detail="worker stdout is not available")
+        ready, _, _ = select.select([process.stdout], [], [], timeout)
+        if not ready:
+            raise ModelPortError(
+                "BERTH_LOAD_FAILED",
+                detail=f"IndexTTS worker timed out after {timeout}s (first load downloads the runtime)",
+                metadata={"version": self.runtime.version},
+            )
+        line = process.stdout.readline()
+        if not line:
+            raise ModelPortError("BERTH_LOAD_FAILED", detail="IndexTTS worker exited unexpectedly")
+        return json.loads(line)
 
     # ---- path helpers ---------------------------------------------------
     def resolveVoice(self, voice: str | None) -> str:
@@ -132,7 +193,8 @@ class IndexTTSProvider(TTSProvider):
         config = self.spec.config
         speed = float(payload.get("speed", 1.0) or 1.0)
         durationFactor = payload.get("duration_factor", config.get("duration_factor"))
-        if durationFactor is None and self.adapter.supportsDuration and speed != 1.0:
+        supportsDuration = self.runtime.version == "2.5"
+        if durationFactor is None and supportsDuration and speed != 1.0:
             durationFactor = 1.0 / speed
         if durationFactor is None:
             durationFactor = 1.0
@@ -142,7 +204,7 @@ class IndexTTSProvider(TTSProvider):
             "lang": payload.get("lang") or config.get("lang"),
             "duration_factor": durationFactor,
             "emo_audio_prompt": payload.get("emo_audio_prompt"),
-            "emo_alpha": float(payload.get("emo_alpha", config.get("emo_alpha", 1.0))),
+            "emo_alpha": float(payload.get("emo_alpha") or config.get("emo_alpha") or 1.0),
             "emo_vector": payload.get("emo_vector"),
             "use_emo_text": bool(useEmoText),
             "emo_text": emoText,
@@ -158,14 +220,10 @@ class IndexTTSProvider(TTSProvider):
 
     # ---- synthesis ------------------------------------------------------
     async def synthesize(self, req: TTSRequest) -> TTSResult:
-        if self.model is None:
-            raise RuntimeError("model not loaded")
         voice = self.resolveVoice(req.voice)
         return self.runInference(req.text, voice, self.buildOptions({"speed": req.speed}))
 
     async def invoke(self, payload: dict[str, Any]) -> dict[str, Any]:
-        if self.model is None:
-            raise RuntimeError("model not loaded")
         voice = self.resolveVoice(payload.get("voice"))
         result = self.runInference(payload.get("text", ""), voice, self.buildOptions(payload))
         return {
@@ -174,28 +232,39 @@ class IndexTTSProvider(TTSProvider):
         }
 
     def runInference(self, text: str, voice: str, options: dict[str, Any]) -> TTSResult:
-        """Run upstream inference into a temp wav and read it back as bytes."""
+        """Send one request to the worker and read back the produced wav."""
+        if self.process is None:
+            raise RuntimeError("model not loaded")
         if not text:
             raise ModelPortError(
                 "INVALID_REQUEST",
                 detail="text must not be empty",
                 metadata={"berthId": self.spec.id},
             )
-        handle, outPath = tempfile.mkstemp(prefix="mp-indextts-", suffix=".wav")
-        os.close(handle)
+        request = {"op": "synthesize", "text": text, "voice": voice, "options": options}
         try:
-            self.adapter.synthesize(self.model, voice, text, outPath, options)
-            audio = Path(outPath).read_bytes()
-        except ModelPortError:
-            raise
-        except Exception as exc:
+            self.process.stdin.write(json.dumps(request, ensure_ascii=False) + "\n")
+            self.process.stdin.flush()
+        except (BrokenPipeError, AttributeError) as exc:
             raise ModelPortError(
                 "INFERENCE_FAILED",
-                detail=f"IndexTTS inference failed: {exc}",
-                metadata={"berthId": self.spec.id, "version": self.adapter.version},
+                detail=f"IndexTTS worker is gone: {exc}",
+                metadata={"berthId": self.spec.id},
             ) from exc
+
+        reply = self.readReply(self.process, timeout=READY_TIMEOUT)
+        if not reply.get("ok"):
+            reason = reply.get("reason", "INFERENCE_FAILED")
+            raise ModelPortError(
+                reason if reason in ("INVALID_REQUEST", "MODEL_NOT_FOUND") else "INFERENCE_FAILED",
+                detail=f"IndexTTS inference failed: {reply.get('error')}",
+                metadata={"berthId": self.spec.id, "version": self.runtime.version},
+            )
+        audioPath = Path(reply["audio"])
+        try:
+            audio = audioPath.read_bytes()
         finally:
-            Path(outPath).unlink(missing_ok=True)
+            audioPath.unlink(missing_ok=True)
         if not audio:
             raise ModelPortError(
                 "INFERENCE_FAILED",

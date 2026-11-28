@@ -45,6 +45,8 @@ mp dock --id tts-1 --modality tts --provider indextts \
 mp tts --model tts-1 --text "你好世界" --voice ref.wav --out hello.wav
 ```
 
+> 首次进港会自动把官方运行时装进 `~/.modelport/runtimes/indextts-<版本>/`，耗时几分钟。
+
 自定义路径 + 引擎：
 
 ```bash

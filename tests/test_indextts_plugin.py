@@ -1,7 +1,8 @@
 """Acceptance test for the IndexTTS provider plugin (no upstream model needed).
 
-Covers version sniffing, adapter selection, config validation and the
-payload -> options mapping. Upstream ``indextts`` is never imported here.
+Covers version sniffing, adapter selection, runtime provisioning specs, config
+validation and the payload -> options mapping. The upstream ``indextts`` package
+is never imported and no virtualenv is created here.
 
 Run: uv run python tests/test_indextts_plugin.py
 """
@@ -14,9 +15,9 @@ from mp_berth import BerthPlugin
 from mp_kernel import Context
 from mp_kernel.errors import ModelPortError
 from mp_seams.model import ModelSpec
-from mp_tts_indextts import IndexTTSProviderPlugin, detectVersion, getAdapter
+from mp_tts_indextts import IndexTTSProviderPlugin, RuntimeManager, detectVersion, getAdapter, versionTag
 from mp_tts_indextts.adapters import IndexTTSV1Adapter, IndexTTSV2Adapter, IndexTTSV25Adapter
-from mp_tts_indextts.provider import IndexTTSProvider, ensureRepoOnPath
+from mp_tts_indextts.provider import IndexTTSProvider
 
 
 def makeModelDir(files: list[str]) -> Path:
@@ -24,6 +25,23 @@ def makeModelDir(files: list[str]) -> Path:
     for name in files:
         (directory / name).write_text("stub", encoding="utf-8")
     return directory
+
+
+def makeProvider(version: str = "2.5") -> IndexTTSProvider:
+    modelDir = makeModelDir(["codec.pth"])
+    provider = IndexTTSProvider(
+        None,
+        ModelSpec(
+            id="t",
+            modality="tts",
+            provider="indextts",
+            config={"model_path": str(modelDir), "version": version},
+        ),
+    )
+    provider.modelDir = modelDir
+    provider.defaultVoice = None
+    provider.runtime = RuntimeManager(version, runtimeRoot="/tmp/kilo2/test-runtimes")
+    return provider
 
 
 def testDetectVersion() -> None:
@@ -50,6 +68,23 @@ def testAdapterCapabilities() -> None:
     assert IndexTTSV25Adapter.supportsDuration is True
     assert IndexTTSV2Adapter.supportsLang is False
     assert IndexTTSV1Adapter.supportsDuration is False
+
+
+def testVersionTags() -> None:
+    assert versionTag("1") == "v1.5.0"
+    assert versionTag("1.5") == "v1.5.0"
+    assert versionTag("2") == "v2.0.0"
+    assert versionTag("2.5") == "v2.5.0"
+
+
+def testRuntimeSpec() -> None:
+    manager = RuntimeManager("2.5")
+    assert manager.tag == "v2.5.0"
+    assert "git+https://github.com/index-tts/index-tts.git@v2.5.0" in manager.spec()
+    assert manager.runtimeDir.name == "indextts-2.5"
+
+    local = RuntimeManager("2.5", repoPath="/tmp/kilo2/fake-index")
+    assert local.spec().startswith("-e /tmp/kilo2/fake-index")
 
 
 async def testMissingModelPath() -> None:
@@ -90,12 +125,7 @@ async def testUnknownVersion() -> None:
 
 
 async def testMissingVoice() -> None:
-    modelDir = makeModelDir(["codec.pth"])
-    provider = IndexTTSProvider(None, ModelSpec(id="t3", modality="tts", provider="indextts", config={"model_path": str(modelDir), "version": "2.5"}))
-    provider.adapter = IndexTTSV25Adapter
-    provider.modelDir = modelDir
-    provider.model = object()
-    provider.defaultVoice = None
+    provider = makeProvider()
     try:
         await provider.invoke({"text": "hi"})
     except ModelPortError as exc:
@@ -105,12 +135,7 @@ async def testMissingVoice() -> None:
 
 
 async def testOptionsMapping() -> None:
-    modelDir = makeModelDir(["codec.pth"])
-    provider = IndexTTSProvider(None, ModelSpec(id="t4", modality="tts", provider="indextts", config={"model_path": str(modelDir), "version": "2.5"}))
-    provider.adapter = IndexTTSV25Adapter
-    provider.modelDir = modelDir
-    provider.model = object()
-    provider.defaultVoice = None
+    provider = makeProvider()
 
     options = provider.buildOptions({"speed": 2.0, "lang": "EN"})
     assert options["lang"] == "EN"
@@ -125,24 +150,16 @@ async def testOptionsMapping() -> None:
     assert provider.buildOptions({})["duration_factor"] == 1.0
 
 
-async def testRepoPathValidation() -> None:
-    try:
-        ensureRepoOnPath("/definitely/not/a/real/index-tts")
-    except ModelPortError as exc:
-        assert exc.reason == "MODEL_NOT_FOUND"
-    else:
-        raise AssertionError("missing repo_path must raise")
-
-
 async def main() -> None:
     testDetectVersion()
     testGetAdapter()
     testAdapterCapabilities()
+    testVersionTags()
+    testRuntimeSpec()
     await testMissingModelPath()
     await testUnknownVersion()
     await testMissingVoice()
     await testOptionsMapping()
-    await testRepoPathValidation()
     print("indextts plugin test OK")
 
 
