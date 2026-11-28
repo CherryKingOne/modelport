@@ -154,7 +154,7 @@ uv run mp serve --port 8000
 | LLM | `LLMProvider.chat` | `plugins/llm/` | `mp-llm-` |
 | Image | `ImageProvider.generate` | `plugins/image/` | `mp-image-` |
 | Video | `VideoProvider.generate` | `plugins/video/` | `mp-video-` |
-| SoM | `SoMProvider.mark` | `plugins/som/` | `mp-som-` |
+| SoM | `SomProvider.decide` | `plugins/som/` | `mp-som-` |
 
 ## 8. 新增横切插件（鉴权/指标等）
 

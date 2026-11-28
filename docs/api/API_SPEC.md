@@ -145,7 +145,7 @@ Content-Type: application/json
 | ASR | `POST /v1/audio/transcriptions` | `multipart/form-data` |
 | Image | `POST /v1/images/generations` | 支持异步 job |
 | Video | `POST /v1/videos/generations` | 异步 job |
-| SoM | `POST /v1/vision/som` | 图片标记/分割 |
+| SoM | `POST /v1/som/decide` | 决策模型：状态/上下文 → 决策 |
 
 ### 5.1 LLM
 
@@ -203,15 +203,15 @@ POST /v1/videos/generations
 
 返回 `202 { "job_id": "..." }`。
 
-### 5.6 SoM
+### 5.6 SoM（决策模型）
 
 ```http
-POST /v1/vision/som
-{ "model": "som-1", "image_b64": "...", "prompt": "mark all people" }
+POST /v1/som/decide
+{ "model": "som-1", "state": {"score": 3}, "options": [{"id":"a"},{"id":"b"}] }
 ```
 
 ```json
-{ "marks": [{"id":1,"bbox":[x,y,w,h],"score":0.9}], "annotated_image_b64": "..." }
+{ "decision": "a", "score": 0.92, "explanation": "..." }
 ```
 
 ## 6. 异步任务
@@ -252,3 +252,32 @@ POST /v1/vision/som
 4. 模态路由：先 TTS，再 ASR/LLM/Image/Video/SoM。
 5. 异步 job 与 SSE。
 6. 认证、限流、指标（平台插件）。
+
+## 10. 多协议 LLM 入口
+
+同一后端能力对外暴露三种协议，详见 [`PROTOCOLS.md`](./PROTOCOLS.md)：
+
+| 协议 | 入口 | 认证头 |
+|---|---|---|
+| OpenAI Chat Completions | `POST /v1/chat/completions` | `Authorization: Bearer` |
+| OpenAI Responses（最新） | `POST /v1/responses` | `Authorization: Bearer` |
+| Anthropic Messages | `POST /v1/messages` | `x-api-key` + `anthropic-version` |
+
+三者统一转换为内部 `LLMRequest`，由调度层分发到泊位，不重复部署模型。
+
+## 11. SoM 说明
+
+`som` 指 **决策模型（Decision Model）**：输入状态/上下文（可选候选动作），输出决策、评分与解释。
+
+```json
+// 请求
+{ "state": {...}, "context": {...}, "options": [...], "constraints": {...} }
+// 响应
+{ "decision": ..., "score": 0.0, "explanation": "...", "metadata": {...} }
+```
+
+契约见 `packages/mp-seams/src/mp_seams/som.py`（`SomProvider.decide`）。
+
+## 12. 后端接口
+
+按功能域划分的路由与契约见 [`BACKEND_DESIGN.md`](./BACKEND_DESIGN.md)。

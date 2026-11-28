@@ -1,7 +1,7 @@
 [project]
 name = "mp-seams"
 version = "0.1.0"
-description = "ModelPort capability seams — abstract model contracts (TTS/SoM/ASR/LLM/Image/Video)"
+description = "ModelPort capability seams — abstract model contracts (TTS/SoM/ASR/LLM/Image/Video; SoM = decision model)"
 requires-python = ">=3.12"
 dependencies = ["mp-kernel"]
 

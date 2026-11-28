@@ -1,12 +1,11 @@
-"""SoM (Set-of-Mark / segmentation-marking) capability seam.
+"""SoM (decision model) capability seam.
 
-Models in this category take an image and return marked regions / masks
-(e.g. SAM, GroundingDINO, Set-of-Mark prompting).
+SoM is a **decision model**: it maps a state/context (and optional candidate
+actions) to a decision, a confidence score and an explanation.
 """
 
 from __future__ import annotations
 
-import base64
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -14,36 +13,42 @@ from mp_seams.model import ModelService
 
 
 @dataclass
-class SoMRequest:
-    image: bytes
-    prompt: str | None = None
-    max_marks: int = 16
+class SomRequest:
+    """Input for a decision model."""
+
+    state: dict[str, Any]
+    context: dict[str, Any] = field(default_factory=dict)
+    options: list[dict[str, Any]] = field(default_factory=list)
+    constraints: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
-class SoMResult:
-    marks: list[dict[str, Any]] = field(default_factory=list)
-    annotated_image: bytes | None = None
+class SomResult:
+    """Decision output."""
+
+    decision: Any
+    score: float | None = None
+    explanation: str | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
-class SoMProvider(ModelService):
+class SomProvider(ModelService):
     modality = "som"
 
-    async def mark(self, req: SoMRequest) -> SoMResult:  # pragma: no cover
+    async def decide(self, req: SomRequest) -> SomResult:  # pragma: no cover
         raise NotImplementedError
 
     async def invoke(self, payload: dict[str, Any]) -> dict[str, Any]:
-        req = SoMRequest(
-            image=base64.b64decode(payload["image_b64"]),
-            prompt=payload.get("prompt"),
-            max_marks=int(payload.get("max_marks", 16)),
+        req = SomRequest(
+            state=payload.get("state", {}),
+            context=payload.get("context") or {},
+            options=payload.get("options") or [],
+            constraints=payload.get("constraints") or {},
         )
-        result = await self.mark(req)
+        result = await self.decide(req)
         return {
-            "marks": result.marks,
-            "annotated_image_b64": (
-                base64.b64encode(result.annotated_image).decode("ascii")
-                if result.annotated_image
-                else None
-            ),
+            "decision": result.decision,
+            "score": result.score,
+            "explanation": result.explanation,
+            "metadata": result.metadata,
         }

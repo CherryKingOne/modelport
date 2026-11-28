@@ -6,7 +6,7 @@ from mp_seams.asr import ASRProvider, ASRRequest, ASRResult
 from mp_seams.llm import LLMProvider, LLMRequest, LLMResult, ChatMessage
 from mp_seams.image import ImageProvider, ImageRequest, ImageResult
 from mp_seams.video import VideoProvider, VideoRequest, VideoResult
-from mp_seams.som import SoMProvider, SoMRequest, SoMResult
+from mp_seams.som import SomProvider, SomRequest, SomResult
 
 __all__ = [
     "ModelSpec",
@@ -27,7 +27,7 @@ __all__ = [
     "VideoProvider",
     "VideoRequest",
     "VideoResult",
-    "SoMProvider",
-    "SoMRequest",
-    "SoMResult",
+    "SomProvider",
+    "SomRequest",
+    "SomResult",
 ]

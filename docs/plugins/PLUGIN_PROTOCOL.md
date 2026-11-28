@@ -95,7 +95,7 @@ class MyProviderPlugin(Plugin):
 | `health() -> bool` | 健康状态 |
 | `async invoke(payload) -> dict` | 统一调用 |
 
-模态专用契约在 `mp-seams`：`TTSProvider.synthesize`、`ASRProvider.transcribe`、`LLMProvider.chat`、`ImageProvider.generate`、`VideoProvider.generate`、`SoMProvider.mark`，最终都收敛到 `invoke`。
+模态专用契约在 `mp-seams`：`TTSProvider.synthesize`、`ASRProvider.transcribe`、`LLMProvider.chat`、`ImageProvider.generate`、`VideoProvider.generate`、`SomProvider.decide`，最终都收敛到 `invoke`。
 
 ## 4. 插件分类与清单
 

@@ -6,7 +6,7 @@ from mp_runtime.asr import ASRWorker
 from mp_runtime.llm import LLMWorker
 from mp_runtime.image import ImageWorker
 from mp_runtime.video import VideoWorker
-from mp_runtime.som import SoMWorker
+from mp_runtime.som import SomWorker
 
 __all__ = [
     "RuntimeWorker",
@@ -15,5 +15,5 @@ __all__ = [
     "LLMWorker",
     "ImageWorker",
     "VideoWorker",
-    "SoMWorker",
+    "SomWorker",
 ]

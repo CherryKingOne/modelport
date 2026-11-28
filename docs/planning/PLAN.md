@@ -85,9 +85,9 @@ DSH（DeepSeek Harness）是开源 Agent Harness，其微内核采用 **Cordis**
 | ASR | `ASRProvider.transcribe(req)` | faster-whisper / FunASR / SenseVoice | `POST /v1/audio/transcriptions` |
 | Image | `ImageProvider.generate(req)` | ComfyUI / diffusers / SD WebUI | `POST /v1/images/generations` |
 | Video | `VideoProvider.generate(req)` | ComfyUI / CogVideoX / AnimateDiff | `POST /v1/videos/generations` |
-| SoM | `SoMProvider.mark(req)` | SAM / GroundingDINO / Set-of-Mark | `POST /v1/vision/som` |
+| SoM | `SomProvider.decide(req)` | 决策模型（Decision Model） | `POST /v1/som/decide` |
 
-> **关于 “som”**：本规划按「视觉标记/分割类模型（Set-of-Mark / Segment Anything 一类）」处理，作为一等公民模态。若你指的是别的含义（如语音相关），只需改 `seams/som` 的契约，目录结构不变。
+> **关于 “som”**：本规划按「决策模型（Decision Model）」处理：输入状态/上下文，输出决策/评分/解释，作为一等公民模态。契约在 `seams/som.py`，目录结构不变。
 
 ### 3.2 关键设计原则
 
@@ -123,7 +123,7 @@ DSH（DeepSeek Harness）是开源 Agent Harness，其微内核采用 **Cordis**
 
 1. **控制面语言**：本规划假设 **TypeScript + Cordis 风格微内核**（与 DSH 对齐）；推理 worker 用 **Python**（`runtimes/`）。是否接受？还是希望控制面也用 Python？
 2. **内核实现**：直接用开源 `@cordisjs/core`，还是自研一个 API 兼容的极简 `packages/kernel`（推荐后者，降低依赖风险）？
-3. **“som” 的确切含义**：Set-of-Mark / SAM 类视觉模型？还是其他？
+3. **“som” 的确切含义**：已确认为**决策模型（Decision Model）**。
 4. **是否首版就要 Web 控制台**，还是先 CLI + 纯 API？
 5. **部署形态**：单机 Docker Compose 优先，还是直接 K8s？
 

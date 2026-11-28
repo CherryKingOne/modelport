@@ -134,6 +134,8 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 ## 文档
 
 - [API 设计规范](docs/api/API_SPEC.md)
+- [多协议支持](docs/api/PROTOCOLS.md)
+- [后端接口设计](docs/api/BACKEND_DESIGN.md)
 - [插件协议](docs/plugins/PLUGIN_PROTOCOL.md)
 - [开发与使用文档（应用书）](docs/DEVELOPMENT_GUIDE.md)
 - [代码规则](docs/rules/CODE_RULES.md)
