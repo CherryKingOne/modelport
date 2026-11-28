@@ -4,10 +4,15 @@ The provider is version agnostic. It resolves the model directory, picks an
 adapter (``auto`` sniffs the layout, or pin ``version`` in the config), builds
 the upstream model once on ``load()`` and reuses it for every ``invoke()``.
 
+The upstream ``indextts`` package is not on PyPI. Either install the official
+repo into the environment, or point ``config.repo_path`` at a local clone and
+the provider prepends it to ``sys.path`` on load.
+
 Docking::
 
     mp dock --id tts-1 --modality tts --provider indextts \
-      --model-path /data/models/IndexTTS-2.5
+      --model-path /data/models/IndexTTS-2.5 \
+      --config '{"repo_path":"/data/index-tts"}'
 
 Calling::
 
@@ -18,6 +23,7 @@ from __future__ import annotations
 
 import base64
 import os
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -32,6 +38,23 @@ from mp_tts_indextts.adapters import detectVersion, getAdapter
 logger = getLogger("indextts")
 
 DEFAULT_MAX_TEXT_TOKENS = 120
+
+
+def ensureRepoOnPath(repoPath: str | None) -> str | None:
+    """Prepend an index-tts clone to ``sys.path`` so ``indextts`` is importable."""
+    if not repoPath:
+        return None
+    resolved = resolveModelPath(repoPath)
+    if not resolved.is_dir():
+        raise ModelPortError(
+            "MODEL_NOT_FOUND",
+            detail=f"repo_path is not a directory: {resolved}",
+            metadata={"repoPath": str(resolved)},
+        )
+    entry = str(resolved)
+    if entry not in sys.path:
+        sys.path.insert(0, entry)
+    return entry
 
 
 class IndexTTSProvider(TTSProvider):
@@ -61,6 +84,7 @@ class IndexTTSProvider(TTSProvider):
             version = detectVersion(modelDir)
         self.adapter = getAdapter(str(version))
         self.modelDir = modelDir
+        self.repoPath = ensureRepoOnPath(config.get("repo_path"))
         self.model = self.adapter.createModel(modelDir, config)
         self.defaultVoice = config.get("voice")
         logger.info(
@@ -71,6 +95,7 @@ class IndexTTSProvider(TTSProvider):
                     "berthId": self.spec.id,
                     "version": self.adapter.version,
                     "modelPath": str(modelDir),
+                    "repoPath": self.repoPath,
                 },
             },
         )
@@ -109,6 +134,8 @@ class IndexTTSProvider(TTSProvider):
         durationFactor = payload.get("duration_factor", config.get("duration_factor"))
         if durationFactor is None and self.adapter.supportsDuration and speed != 1.0:
             durationFactor = 1.0 / speed
+        if durationFactor is None:
+            durationFactor = 1.0
         emoText = payload.get("emo_text", config.get("emo_text"))
         useEmoText = payload.get("use_emo_text", config.get("use_emo_text", emoText is not None))
         return {

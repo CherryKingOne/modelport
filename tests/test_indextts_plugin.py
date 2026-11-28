@@ -16,7 +16,7 @@ from mp_kernel.errors import ModelPortError
 from mp_seams.model import ModelSpec
 from mp_tts_indextts import IndexTTSProviderPlugin, detectVersion, getAdapter
 from mp_tts_indextts.adapters import IndexTTSV1Adapter, IndexTTSV2Adapter, IndexTTSV25Adapter
-from mp_tts_indextts.provider import IndexTTSProvider
+from mp_tts_indextts.provider import IndexTTSProvider, ensureRepoOnPath
 
 
 def makeModelDir(files: list[str]) -> Path:
@@ -121,6 +121,18 @@ async def testOptionsMapping() -> None:
     assert options["emo_text"] == "委屈巴巴"
     assert options["max_text_tokens_per_segment"] == 120
 
+    # regression: duration_factor must never stay None (float(None) crashes)
+    assert provider.buildOptions({})["duration_factor"] == 1.0
+
+
+async def testRepoPathValidation() -> None:
+    try:
+        ensureRepoOnPath("/definitely/not/a/real/index-tts")
+    except ModelPortError as exc:
+        assert exc.reason == "MODEL_NOT_FOUND"
+    else:
+        raise AssertionError("missing repo_path must raise")
+
 
 async def main() -> None:
     testDetectVersion()
@@ -130,6 +142,7 @@ async def main() -> None:
     await testUnknownVersion()
     await testMissingVoice()
     await testOptionsMapping()
+    await testRepoPathValidation()
     print("indextts plugin test OK")
 
 

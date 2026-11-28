@@ -138,7 +138,9 @@ uv run mp serve --profile profiles/indextts.yml --port 8000
 
 # 2. 进港（模型目录需可写，首次会补下 hf_cache 辅助模型）
 MODEL=/data/models/IndexTTS-2.5
-mp dock --id tts-1 --modality tts --provider indextts --model-path $MODEL --progress
+REPO=/data/index-tts        # 官方仓库 clone，插件据此 import indextts
+mp dock --id tts-1 --modality tts --provider indextts \
+  --model-path $MODEL --config "{\"repo_path\":\"$REPO\"}" --progress
 
 # 3. 合成
 mp tts --model tts-1 --text "你好世界" --voice ref.wav --out hello.wav

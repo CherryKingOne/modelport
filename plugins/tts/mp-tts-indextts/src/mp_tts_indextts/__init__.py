@@ -20,11 +20,12 @@ from mp_tts_indextts.adapters import (
     detectVersion,
     getAdapter,
 )
-from mp_tts_indextts.provider import IndexTTSProvider, IndexTTSProviderPlugin
+from mp_tts_indextts.provider import IndexTTSProvider, IndexTTSProviderPlugin, ensureRepoOnPath
 
 __all__ = [
     "IndexTTSProvider",
     "IndexTTSProviderPlugin",
+    "ensureRepoOnPath",
     "IndexTTSAdapter",
     "IndexTTSV1Adapter",
     "IndexTTSV2Adapter",

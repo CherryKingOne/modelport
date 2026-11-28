@@ -43,7 +43,10 @@ class IndexTTSAdapter:
         except ImportError as exc:
             raise ModelPortError(
                 "BERTH_LOAD_FAILED",
-                detail=f"cannot import '{cls.moduleName}' (is the index-tts repo installed?)",
+                detail=(
+                    f"cannot import '{cls.moduleName}'. Install the official index-tts "
+                    "repo, or set config.repo_path to a local clone."
+                ),
                 metadata={"module": cls.moduleName, "version": cls.version},
             ) from exc
         target = getattr(module, cls.className, None)
@@ -136,7 +139,7 @@ class IndexTTSV2Adapter(IndexTTSAdapter):
             text=text,
             output_path=outPath,
             emo_audio_prompt=options.get("emo_audio_prompt"),
-            emo_alpha=float(options.get("emo_alpha", 1.0)),
+            emo_alpha=float(options.get("emo_alpha") or 1.0),
             emo_vector=options.get("emo_vector"),
             use_emo_text=bool(options.get("use_emo_text", False)),
             emo_text=options.get("emo_text"),
@@ -183,9 +186,9 @@ class IndexTTSV25Adapter(IndexTTSV2Adapter):
             text=text,
             output_path=outPath,
             lang=options.get("lang") or cls.defaultLang,
-            duration_factor=float(options.get("duration_factor", 1.0)),
+            duration_factor=float(options.get("duration_factor") or 1.0),
             emo_audio_prompt=options.get("emo_audio_prompt"),
-            emo_alpha=float(options.get("emo_alpha", 1.0)),
+            emo_alpha=float(options.get("emo_alpha") or 1.0),
             emo_vector=options.get("emo_vector"),
             use_emo_text=bool(options.get("use_emo_text", False)),
             emo_text=options.get("emo_text"),

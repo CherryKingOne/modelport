@@ -5,8 +5,9 @@
 
 ## 1. 前置条件
 
-IndexTTS 官方仓库不是 PyPI 包，需要单独安装（插件在 `load()` 时才 import，未安装
-不影响 `mp serve` 启动）：
+IndexTTS 官方仓库不是 PyPI 包，插件不会替你下载。二选一：
+
+**方式一（推荐）：指向本地 clone，不装包**
 
 ```bash
 cd /mnt/workspace
@@ -15,28 +16,41 @@ cd index-tts
 uv sync --all-extras --default-index https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
 ```
 
-模型目录（`--model-path` 指向它）需可写：首次运行会往 `hf_cache/` 补下
-w2v-bert / campplus / bigvgan。国内建议：
+进港时传 `--config '{"repo_path":"/mnt/workspace/index-tts"}'`，插件会把它加进
+`sys.path`，之后 `import indextts` 就能成功。
+
+**方式二：装进当前环境**
 
 ```bash
-export HF_ENDPOINT=https://hf-mirror.com
+cd /mnt/workspace/index-tts
+uv pip install -e .          # 或 uv add --editable /mnt/workspace/index-tts
 ```
+
+装好后无需 `repo_path`。
+
+> 首次运行会往模型目录的 `hf_cache/` 补下 w2v-bert / campplus / bigvgan，
+> 所以**模型目录必须可写**。国内建议 `export HF_ENDPOINT=https://hf-mirror.com`。
 
 ## 2. 启动服务
 
 ```bash
+cd /mnt/workspace/modelport
 uv run mp serve --profile profiles/indextts.yml --port 8000
 ```
 
-## 3. 进港
+## 3. 进港（挂载模型）
 
 ```bash
 MODEL=/mnt/workspace/modelport/models/IndexTeam/IndexTTS-2.5
+REPO=/mnt/workspace/index-tts
 
-mp dock --id tts-1 --modality tts --provider indextts --model-path $MODEL --progress
+mp dock --id tts-1 --modality tts --provider indextts \
+  --model-path $MODEL \
+  --config "{\"repo_path\":\"$REPO\"}" \
+  --progress
 ```
 
-`config.version` 默认 `auto`，按目录内容嗅探：
+成功返回 `{"id":"tts-1","status":"docked"}`。`config.version` 默认 `auto`，按目录内容嗅探：
 
 | 目录特征 | 识别版本 |
 |---|---|
@@ -48,7 +62,8 @@ mp dock --id tts-1 --modality tts --provider indextts --model-path $MODEL --prog
 
 ```bash
 mp dock --id tts-1 --modality tts --provider indextts \
-  --model-path $MODEL --config '{"version":"2.5","use_bf16":true}'
+  --model-path $MODEL \
+  --config '{"repo_path":"/mnt/workspace/index-tts","version":"2.5","use_bf16":true}'
 ```
 
 ## 4. 调用
@@ -77,6 +92,7 @@ curl -X POST localhost:8000/v1/tts/synthesize -H 'Content-Type: application/json
 | 键 | 适用版本 | 说明 |
 |---|---|---|
 | `model_path` | 全部 | 模型目录（必填） |
+| `repo_path` | 全部 | index-tts 仓库 clone 路径，加入 `sys.path` |
 | `version` | 全部 | `auto`/`1`/`1.5`/`2`/`2.5`，默认 `auto` |
 | `voice` | 全部 | 默认参考音频，payload 未传时使用 |
 | `lang` | 2.5 | 默认语言，默认 `ZH` |
@@ -108,7 +124,7 @@ curl -X POST localhost:8000/v1/tts/synthesize -H 'Content-Type: application/json
 | `MODEL_NOT_FOUND` | `model_path` 缺失/目录不存在/参考音频找不到 |
 | `ENGINE_UNSUPPORTED` | `version` 不在 1/1.5/2/2.5/auto |
 | `INVALID_REQUEST` | 未提供参考音频、text 为空 |
-| `BERTH_LOAD_FAILED` | `indextts.*` 导入失败（官方仓库未安装） |
+| `BERTH_LOAD_FAILED` | `indextts.*` 导入失败（未装官方仓库且未设 `repo_path`） |
 | `INFERENCE_FAILED` | 上游推理抛异常或产出空音频 |
 
 ## 8. 代码位置
