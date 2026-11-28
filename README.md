@@ -168,6 +168,7 @@ mp completion bash|zsh|fish
 - [推理引擎接入](docs/guides/INFERENCE_ENGINE.md)
 - [自定义模型路径](docs/guides/MODEL_PATH.md)
 - [指定推理引擎](docs/guides/ENGINE_SELECTION.md)
+- [CLI 速查](docs/guides/CLI_CHEATSHEET.md)
 - [CLI 设计](docs/planning/CLI_DESIGN.md)
 - [架构规划](docs/planning/PLAN.md) / [目录树](docs/planning/DIRECTORY_TREE.md)
 

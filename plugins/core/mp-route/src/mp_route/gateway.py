@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import time
 from typing import Any
 
 from fastapi import FastAPI
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
 from mp_berth.manager import BerthManager
 from mp_kernel.errors import ModelPortError
 from mp_kernel.logging import getLogger
@@ -33,6 +34,14 @@ class TTSRequestModel(BaseModel):
     voice: str | None = None
     speed: float = 1.0
     berth_id: str | None = None
+
+
+class ChatRequest(BaseModel):
+    model: str
+    messages: list[dict[str, Any]]
+    stream: bool = False
+    max_tokens: int | None = None
+    temperature: float = 0.7
 
 
 def create_app(ctx) -> FastAPI:
@@ -181,6 +190,49 @@ def create_app(ctx) -> FastAPI:
             },
         )
         return result
+
+    @app.post("/v1/chat/completions")
+    async def chatCompletions(req: ChatRequest):
+        target = berth.get(req.model)
+        if target is None:
+            raise ModelPortError(
+                "MODEL_NOT_FOUND",
+                detail=f"model '{req.model}' not found",
+                metadata={"model": req.model},
+            )
+        result = await target.service.invoke(
+            {
+                "messages": req.messages,
+                "max_tokens": req.max_tokens,
+                "temperature": req.temperature,
+            }
+        )
+        content = result.get("content", "")
+        if req.stream:
+            async def eventStream():
+                chunk = {
+                    "id": "chatcmpl_1",
+                    "object": "chat.completion.chunk",
+                    "model": req.model,
+                    "choices": [{"index": 0, "delta": {"content": content}, "finish_reason": None}],
+                }
+                yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
+                yield "data: [DONE]\n\n"
+
+            return StreamingResponse(eventStream(), media_type="text/event-stream")
+        return {
+            "id": "chatcmpl_1",
+            "object": "chat.completion",
+            "model": req.model,
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": content},
+                    "finish_reason": result.get("finish_reason", "stop"),
+                }
+            ],
+            "usage": result.get("usage", {}),
+        }
 
     @app.post("/v1/models/{berth_id}/invoke")
     async def invoke_model(berth_id: str, payload: dict):

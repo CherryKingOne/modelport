@@ -6,6 +6,7 @@ Run directly with ``mp`` (installed) or ``./bin/mp`` (repo), no ``uv run`` neede
 from __future__ import annotations
 
 import argparse
+import base64
 import importlib
 import json
 import os
@@ -15,6 +16,7 @@ import urllib.request
 from pathlib import Path
 
 from mp_cli.config import applyConfig
+from mp_cli.progress import Spinner, downloadFile
 from mp_kernel import Context, load_profile
 
 PLUGIN_REGISTRY = {
@@ -38,7 +40,10 @@ EXIT_USAGE = 2
 EXIT_CONNECTION = 3
 EXIT_NOT_FOUND = 4
 
-COMMANDS = "serve ls get dock depart health metrics catalog version logs completion"
+COMMANDS = (
+    "serve ls get dock depart health metrics catalog version logs completion "
+    "download chat tts asr generate som invoke"
+)
 
 
 class CliError(Exception):
@@ -95,6 +100,24 @@ def apiText(path: str, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> st
             return response.read().decode()
     except urllib.error.HTTPError as exc:
         raise CliError(f"HTTP {exc.code}", EXIT_NOT_FOUND if exc.code == 404 else EXIT_ERROR)
+    except urllib.error.URLError as exc:
+        raise CliError(f"connect failed: {exc.reason}", EXIT_CONNECTION)
+
+
+def apiStream(path: str, body: dict, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT):
+    request = urllib.request.Request(
+        f"http://{host}:{port}{path}",
+        data=json.dumps(body).encode(),
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request) as response:  # noqa: S310
+            for raw in response:
+                yield raw.decode().rstrip("\n")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode(errors="replace")
+        raise CliError(f"HTTP {exc.code}: {detail}", EXIT_NOT_FOUND if exc.code == 404 else EXIT_ERROR)
     except urllib.error.URLError as exc:
         raise CliError(f"connect failed: {exc.reason}", EXIT_CONNECTION)
 
@@ -157,7 +180,11 @@ def cmdDock(args) -> None:
         body["model_path"] = args.model_path
     if args.engine:
         body["engine"] = args.engine
-    data = apiRequest("POST", "/v1/berths", body, args.host, args.port)
+    if args.progress:
+        with Spinner(f"loading {args.id} ..."):
+            data = apiRequest("POST", "/v1/berths", body, args.host, args.port)
+    else:
+        data = apiRequest("POST", "/v1/berths", body, args.host, args.port)
     printJson(data)
 
 
@@ -230,6 +257,107 @@ _mp "$@" """
         print(f"complete -c mp -f -a \"{COMMANDS}\"")
 
 
+def cmdDownload(args) -> None:
+    path = downloadFile(args.url, args.dest, args.name)
+    print(path)
+
+
+def cmdInvoke(args) -> None:
+    payload = json.loads(args.payload) if args.payload else {}
+    data = apiRequest(
+        "POST", f"/v1/models/{args.id}/invoke", payload, args.host, args.port
+    )
+    printJson(data) if args.json else printJson(data)
+
+
+def cmdChat(args) -> None:
+    body = {
+        "model": args.model,
+        "messages": [{"role": "user", "content": args.message}],
+        "stream": args.stream,
+    }
+    if args.stream:
+        for line in apiStream("/v1/chat/completions", body, args.host, args.port):
+            if not line.startswith("data: "):
+                continue
+            payload = line[6:]
+            if payload == "[DONE]":
+                break
+            data = json.loads(payload)
+            delta = data.get("choices", [{}])[0].get("delta", {}).get("content", "")
+            print(delta, end="", flush=True)
+        print()
+        return
+    data = apiRequest("POST", "/v1/chat/completions", body, args.host, args.port)
+    print(data["choices"][0]["message"]["content"])
+
+
+def cmdTts(args) -> None:
+    with Spinner(f"synthesizing {args.model} ..."):
+        data = apiRequest(
+            "POST",
+            f"/v1/models/{args.model}/invoke",
+            {"text": args.text, "voice": args.voice},
+            args.host,
+            args.port,
+        )
+    audio = base64.b64decode(data["audio_b64"])
+    if args.out:
+        Path(args.out).write_bytes(audio)
+        print(f"saved: {args.out}")
+    else:
+        sys.stdout.buffer.write(audio)
+
+
+def cmdAsr(args) -> None:
+    audio = base64.b64encode(Path(args.file).read_bytes()).decode()
+    with Spinner(f"transcribing {args.model} ..."):
+        data = apiRequest(
+            "POST",
+            f"/v1/models/{args.model}/invoke",
+            {"audio_b64": audio, "language": args.language},
+            args.host,
+            args.port,
+        )
+    print(data.get("text", ""))
+
+
+def cmdGenerate(args) -> None:
+    with Spinner(f"generating {args.type} with {args.model} ..."):
+        data = apiRequest(
+            "POST",
+            f"/v1/models/{args.model}/invoke",
+            {"prompt": args.prompt},
+            args.host,
+            args.port,
+        )
+    if args.type == "image":
+        images = data.get("images_b64", [])
+        if not images:
+            raise CliError("no image returned")
+        content = base64.b64decode(images[0])
+    else:
+        content = base64.b64decode(data["video_b64"])
+    if args.out:
+        Path(args.out).write_bytes(content)
+        print(f"saved: {args.out}")
+    else:
+        sys.stdout.buffer.write(content)
+
+
+def cmdSom(args) -> None:
+    image = base64.b64encode(Path(args.image).read_bytes()).decode()
+    with Spinner(f"marking {args.model} ..."):
+        data = apiRequest(
+            "POST",
+            f"/v1/models/{args.model}/invoke",
+            {"image_b64": image, "prompt": args.prompt},
+            args.host,
+            args.port,
+        )
+    printJson(data)
+
+
 def addConnectionArgs(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--host", default=None)
     parser.add_argument("--port", type=int, default=None)
@@ -267,7 +395,8 @@ def buildParser() -> argparse.ArgumentParser:
     dockParser.add_argument("--version", default="latest")
     dockParser.add_argument("--config", default="{}", help="JSON config")
     dockParser.add_argument("--model-path", default=None, help="custom model file/dir path")
-    dockParser.add_argument("--engine", default=None, help="inference engine, e.g. onnxruntime/vllm")
+    dockParser.add_argument("--engine", default=None, help="inference engine")
+    dockParser.add_argument("--progress", action="store_true", help="show loading progress")
     addConnectionArgs(dockParser)
     dockParser.set_defaults(func=cmdDock)
 
@@ -302,6 +431,56 @@ def buildParser() -> argparse.ArgumentParser:
     completionParser = sub.add_parser("completion", help="print shell completion")
     completionParser.add_argument("shell", choices=["bash", "zsh", "fish"])
     completionParser.set_defaults(func=cmdCompletion)
+
+    downloadParser = sub.add_parser("download", help="download a model with progress bar")
+    downloadParser.add_argument("url")
+    downloadParser.add_argument("--dest", default="models")
+    downloadParser.add_argument("--name", default=None)
+    downloadParser.set_defaults(func=cmdDownload)
+
+    invokeParser = sub.add_parser("invoke", help="generic invoke on a berth")
+    invokeParser.add_argument("--id", required=True)
+    invokeParser.add_argument("--payload", default="{}", help="JSON payload")
+    invokeParser.add_argument("--json", action="store_true")
+    addConnectionArgs(invokeParser)
+    invokeParser.set_defaults(func=cmdInvoke)
+
+    chatParser = sub.add_parser("chat", help="chat with an LLM berth")
+    chatParser.add_argument("--model", required=True)
+    chatParser.add_argument("--message", required=True)
+    chatParser.add_argument("--stream", action="store_true")
+    addConnectionArgs(chatParser)
+    chatParser.set_defaults(func=cmdChat)
+
+    ttsParser = sub.add_parser("tts", help="text to speech")
+    ttsParser.add_argument("--model", required=True)
+    ttsParser.add_argument("--text", required=True)
+    ttsParser.add_argument("--voice", default=None)
+    ttsParser.add_argument("--out", default=None)
+    addConnectionArgs(ttsParser)
+    ttsParser.set_defaults(func=cmdTts)
+
+    asrParser = sub.add_parser("asr", help="speech to text")
+    asrParser.add_argument("--model", required=True)
+    asrParser.add_argument("--file", required=True)
+    asrParser.add_argument("--language", default=None)
+    addConnectionArgs(asrParser)
+    asrParser.set_defaults(func=cmdAsr)
+
+    generateParser = sub.add_parser("generate", help="generate image/video")
+    generateParser.add_argument("--type", choices=["image", "video"], required=True)
+    generateParser.add_argument("--model", required=True)
+    generateParser.add_argument("--prompt", required=True)
+    generateParser.add_argument("--out", default=None)
+    addConnectionArgs(generateParser)
+    generateParser.set_defaults(func=cmdGenerate)
+
+    somParser = sub.add_parser("som", help="decision model (SoM)")
+    somParser.add_argument("--model", required=True)
+    somParser.add_argument("--image", required=True)
+    somParser.add_argument("--prompt", default=None)
+    addConnectionArgs(somParser)
+    somParser.set_defaults(func=cmdSom)
 
     return parser
 
