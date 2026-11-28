@@ -23,6 +23,13 @@ class OnnxDemoProvider(ModelService):
     modality = "demo"
 
     async def load(self) -> None:
+        engine = self.spec.config.get("engine", "onnxruntime")
+        if engine != "onnxruntime":
+            raise ModelPortError(
+                "ENGINE_UNSUPPORTED",
+                detail=f"unsupported engine: {engine}",
+                metadata={"engine": engine, "supported": ["onnxruntime"], "berthId": self.spec.id},
+            )
         modelPath = self.spec.config.get("model_path")
         if not modelPath:
             raise ModelPortError(

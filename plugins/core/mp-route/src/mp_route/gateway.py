@@ -24,6 +24,7 @@ class DockRequest(BaseModel):
     provider: str
     version: str = "latest"
     model_path: str | None = None
+    engine: str | None = None
     config: dict[str, Any] = {}
 
 
@@ -106,6 +107,8 @@ def create_app(ctx) -> FastAPI:
         config = dict(req.config)
         if req.model_path:
             config["model_path"] = req.model_path
+        if req.engine:
+            config["engine"] = req.engine
         spec = ModelSpec(
             id=req.id,
             modality=req.modality,

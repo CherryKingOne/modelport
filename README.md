@@ -113,7 +113,7 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 mp serve [--port 8000] [--profile profiles/base.yml]
 mp ls [--json] [--port 8000]
 mp get <id> [--port 8000]
-mp dock --id tts-1 --modality tts --provider echo-tts [--config '{}'] [--model-path PATH]
+mp dock --id tts-1 --modality tts --provider echo-tts [--config '{}'] [--model-path PATH] [--engine NAME]
 mp depart <id>
 mp health [--json]
 mp metrics
@@ -167,6 +167,7 @@ mp completion bash|zsh|fish
 - [可观测协议](docs/standards/OBSERVABILITY_PROTOCOL.md)
 - [推理引擎接入](docs/guides/INFERENCE_ENGINE.md)
 - [自定义模型路径](docs/guides/MODEL_PATH.md)
+- [指定推理引擎](docs/guides/ENGINE_SELECTION.md)
 - [CLI 设计](docs/planning/CLI_DESIGN.md)
 - [架构规划](docs/planning/PLAN.md) / [目录树](docs/planning/DIRECTORY_TREE.md)
 

@@ -155,6 +155,8 @@ def cmdDock(args) -> None:
     }
     if args.model_path:
         body["model_path"] = args.model_path
+    if args.engine:
+        body["engine"] = args.engine
     data = apiRequest("POST", "/v1/berths", body, args.host, args.port)
     printJson(data)
 
@@ -265,6 +267,7 @@ def buildParser() -> argparse.ArgumentParser:
     dockParser.add_argument("--version", default="latest")
     dockParser.add_argument("--config", default="{}", help="JSON config")
     dockParser.add_argument("--model-path", default=None, help="custom model file/dir path")
+    dockParser.add_argument("--engine", default=None, help="inference engine, e.g. onnxruntime/vllm")
     addConnectionArgs(dockParser)
     dockParser.set_defaults(func=cmdDock)
 

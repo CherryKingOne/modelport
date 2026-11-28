@@ -95,6 +95,7 @@
 | reason | HTTP | retryable | 含义 |
 |---|---|---|---|
 | `PROTOCOL_UNSUPPORTED` | 400 | 否 | 协议不支持 |
+| `ENGINE_UNSUPPORTED` | 400 | 否 | 推理引擎不支持 |
 | `STREAM_FAILED` | 500 | 否 | 流式失败 |
 | `JOB_NOT_FOUND` | 404 | 否 | 任务不存在 |
 | `JOB_FAILED` | 500 | 否 | 任务失败 |

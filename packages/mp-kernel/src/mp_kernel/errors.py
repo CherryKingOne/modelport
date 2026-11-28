@@ -52,6 +52,7 @@ ERROR_CATALOG: dict[str, ErrorSpec] = {
     "INFERENCE_FAILED": ErrorSpec("INFERENCE_FAILED", 500, "Inference failed"),
     # protocol
     "PROTOCOL_UNSUPPORTED": ErrorSpec("PROTOCOL_UNSUPPORTED", 400, "Unsupported protocol"),
+    "ENGINE_UNSUPPORTED": ErrorSpec("ENGINE_UNSUPPORTED", 400, "Unsupported inference engine"),
     "STREAM_FAILED": ErrorSpec("STREAM_FAILED", 500, "Stream failed"),
     # job
     "JOB_NOT_FOUND": ErrorSpec("JOB_NOT_FOUND", 404, "Job not found"),
