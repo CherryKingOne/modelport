@@ -9,6 +9,7 @@ members = [
     "mp-cli",
     "mp-example-onnx",
     "mp-kernel",
+    "mp-llm-echo",
     "mp-route",
     "mp-runtime",
     "mp-seams",
@@ -108,6 +109,7 @@ dependencies = [
     { name = "mp-cli" },
     { name = "mp-example-onnx" },
     { name = "mp-kernel" },
+    { name = "mp-llm-echo" },
     { name = "mp-route" },
     { name = "mp-runtime" },
     { name = "mp-seams" },
@@ -121,6 +123,7 @@ requires-dist = [
     { name = "mp-cli", editable = "apps/mp-cli" },
     { name = "mp-example-onnx", editable = "plugins/examples/mp-example-onnx" },
     { name = "mp-kernel", editable = "packages/mp-kernel" },
+    { name = "mp-llm-echo", editable = "plugins/llm/mp-llm-echo" },
     { name = "mp-route", editable = "plugins/core/mp-route" },
     { name = "mp-runtime", editable = "packages/mp-runtime" },
     { name = "mp-seams", editable = "packages/mp-seams" },
@@ -151,6 +154,7 @@ dependencies = [
     { name = "mp-berth" },
     { name = "mp-example-onnx" },
     { name = "mp-kernel" },
+    { name = "mp-llm-echo" },
     { name = "mp-route" },
     { name = "mp-seams" },
     { name = "mp-tts-echo" },
@@ -161,6 +165,7 @@ requires-dist = [
     { name = "mp-berth", editable = "plugins/core/mp-berth" },
     { name = "mp-example-onnx", editable = "plugins/examples/mp-example-onnx" },
     { name = "mp-kernel", editable = "packages/mp-kernel" },
+    { name = "mp-llm-echo", editable = "plugins/llm/mp-llm-echo" },
     { name = "mp-route", editable = "plugins/core/mp-route" },
     { name = "mp-seams", editable = "packages/mp-seams" },
     { name = "mp-tts-echo", editable = "plugins/tts/mp-tts-echo" },
@@ -199,6 +204,23 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "pyyaml", specifier = ">=6" }]
+
+[[package]]
+name = "mp-llm-echo"
+version = "0.1.0"
+source = { editable = "plugins/llm/mp-llm-echo" }
+dependencies = [
+    { name = "mp-berth" },
+    { name = "mp-kernel" },
+    { name = "mp-seams" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "mp-berth", editable = "plugins/core/mp-berth" },
+    { name = "mp-kernel", editable = "packages/mp-kernel" },
+    { name = "mp-seams", editable = "packages/mp-seams" },
+]
 
 [[package]]
 name = "mp-route"

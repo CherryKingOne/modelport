@@ -48,9 +48,32 @@ mp dock --id m1 --modality demo --provider onnx-demo \
 
 ### 对话（LLM）
 ```bash
+# 单次
 mp chat --model llm-1 --message "你好"
-mp chat --model llm-1 --message "讲个故事" --stream   # 流式逐字输出
+
+# 交互式（推荐，类似 llama.cpp / vLLM 客户端）
+mp chat --model llm-1 --interactive
+# you> 你好
+# bot> ...
+# you> /history   # 查看多轮历史
+# you> /reset     # 清空历史
+# you> /exit      # 退出
+
+# 流式逐字
+mp chat --model llm-1 --message "讲个故事" --stream
 ```
+
+**两个终端用法**：
+```bash
+# 终端 A：启动服务（请求日志实时打印）
+mp serve --port 8000
+
+# 终端 B：进港 + 交互对话
+mp dock --id llm-1 --modality llm --provider echo-llm
+mp chat --model llm-1 --interactive
+```
+
+> 服务端一个端口（默认 8000），客户端 CLI 连同一端口；服务端终端可看到 `http.access` / `inference.invoke` 日志。
 
 ### TTS
 ```bash

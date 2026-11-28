@@ -23,6 +23,7 @@ PLUGIN_REGISTRY = {
     "mp-berth": ("mp_berth", "BerthPlugin"),
     "mp-route": ("mp_route", "RoutePlugin"),
     "mp-tts-echo": ("mp_tts_echo", "TtsEchoProviderPlugin"),
+    "mp-llm-echo": ("mp_llm_echo", "EchoLLMProviderPlugin"),
     "mp-example-onnx": ("mp_example_onnx", "OnnxExampleProviderPlugin"),
 }
 
@@ -270,13 +271,11 @@ def cmdInvoke(args) -> None:
     printJson(data) if args.json else printJson(data)
 
 
-def cmdChat(args) -> None:
-    body = {
-        "model": args.model,
-        "messages": [{"role": "user", "content": args.message}],
-        "stream": args.stream,
-    }
+def sendChat(args, messages: list[dict]) -> str:
+    body = {"model": args.model, "messages": messages, "stream": args.stream}
     if args.stream:
+        print("bot> ", end="", flush=True)
+        content = ""
         for line in apiStream("/v1/chat/completions", body, args.host, args.port):
             if not line.startswith("data: "):
                 continue
@@ -286,10 +285,46 @@ def cmdChat(args) -> None:
             data = json.loads(payload)
             delta = data.get("choices", [{}])[0].get("delta", {}).get("content", "")
             print(delta, end="", flush=True)
+            content += delta
         print()
-        return
+        return content
     data = apiRequest("POST", "/v1/chat/completions", body, args.host, args.port)
-    print(data["choices"][0]["message"]["content"])
+    content = data["choices"][0]["message"]["content"]
+    print(f"bot> {content}")
+    return content
+
+
+def runChatRepl(args) -> None:
+    messages: list[dict] = []
+    print("ModelPort chat (interactive).")
+    print("commands: /exit quit, /reset clear history, /history show history")
+    while True:
+        try:
+            line = input("you> ").strip()
+        except EOFError:
+            print()
+            break
+        if not line:
+            continue
+        if line in ("/exit", "/quit"):
+            break
+        if line == "/reset":
+            messages = []
+            print("(history reset)")
+            continue
+        if line == "/history":
+            printJson(messages)
+            continue
+        messages.append({"role": "user", "content": line})
+        content = sendChat(args, messages)
+        messages.append({"role": "assistant", "content": content})
+
+
+def cmdChat(args) -> None:
+    if args.interactive or not args.message:
+        runChatRepl(args)
+        return
+    sendChat(args, [{"role": "user", "content": args.message}])
 
 
 def cmdTts(args) -> None:
@@ -447,7 +482,8 @@ def buildParser() -> argparse.ArgumentParser:
 
     chatParser = sub.add_parser("chat", help="chat with an LLM berth")
     chatParser.add_argument("--model", required=True)
-    chatParser.add_argument("--message", required=True)
+    chatParser.add_argument("--message", default=None)
+    chatParser.add_argument("--interactive", action="store_true", help="interactive chat REPL")
     chatParser.add_argument("--stream", action="store_true")
     addConnectionArgs(chatParser)
     chatParser.set_defaults(func=cmdChat)
