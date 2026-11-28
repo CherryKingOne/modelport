@@ -35,6 +35,7 @@
 | `mp metrics` | 打印 Prometheus 指标 |
 | `mp catalog` | 模型/Provider 目录 |
 | `mp version` | 版本信息 |
+| `mp logs` | 查看日志（`--file --lines --follow`） |
 | `mp completion <shell>` | 生成 bash/zsh/fish 补全 |
 
 ### 3.1 serve
@@ -81,7 +82,7 @@ mp dock --id tts-1 --modality tts --provider echo-tts
 | P1 | 根包暴露 `mp` 入口，`uv tool install --editable .` 全局安装 | ✅ |
 | P2 | 补齐 `get/health/metrics/catalog/version` 子命令 | ✅ |
 | P3 | `--json` 输出、表格化、退出码统一 | ✅ |
-| P4 | shell 补全、配置优先级、文档 | ⏳ |
+| P4 | shell 补全、配置优先级、文档 | ✅ |
 
 ## 6. 验收
 

@@ -12,7 +12,9 @@ import os
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
 
+from mp_cli.config import applyConfig
 from mp_kernel import Context, load_profile
 
 PLUGIN_REGISTRY = {
@@ -22,18 +24,21 @@ PLUGIN_REGISTRY = {
     "mp-example-onnx": ("mp_example_onnx", "OnnxExampleProviderPlugin"),
 }
 
-DEFAULT_PROFILE = os.getenv("MP_PROFILE", "profiles/base.yml")
-DEFAULT_HOST = os.getenv("MP_HOST", "127.0.0.1")
-DEFAULT_PORT = int(os.getenv("MP_PORT", "8000"))
-DEFAULT_LOG_LEVEL = os.getenv("MP_LOG_LEVEL", "INFO")
-DEFAULT_LOG_FORMAT = os.getenv("MP_LOG_FORMAT", "json")
-DEFAULT_ACCESS_LOG = os.getenv("MP_ACCESS_LOG", "json")
+DEFAULT_PROFILE = "profiles/base.yml"
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8000
+DEFAULT_LOG_LEVEL = "INFO"
+DEFAULT_LOG_FORMAT = "json"
+DEFAULT_ACCESS_LOG = "json"
+DEFAULT_LOG_FILE = "modelport.log"
 
 EXIT_OK = 0
 EXIT_ERROR = 1
 EXIT_USAGE = 2
 EXIT_CONNECTION = 3
 EXIT_NOT_FOUND = 4
+
+COMMANDS = "serve ls get dock depart health metrics catalog version logs completion"
 
 
 class CliError(Exception):
@@ -75,7 +80,10 @@ def apiRequest(
             return json.loads(response.read().decode())
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode(errors="replace")
-        raise CliError(f"HTTP {exc.code}: {detail}", EXIT_NOT_FOUND if exc.code == 404 else EXIT_ERROR)
+        raise CliError(
+            f"HTTP {exc.code}: {detail}",
+            EXIT_NOT_FOUND if exc.code == 404 else EXIT_ERROR,
+        )
     except urllib.error.URLError as exc:
         raise CliError(f"connect failed: {exc.reason}", EXIT_CONNECTION)
 
@@ -119,7 +127,7 @@ def cmdServe(args) -> None:
     from mp_kernel.logging import setupLogger
     from mp_route import create_app
 
-    setupLogger(args.log_level, args.log_format)
+    setupLogger(args.log_level, args.log_format, args.log_file)
     ctx = buildContext(args.profile)
     app = ctx.get("route") if ctx.has("route") else create_app(ctx)
     app.state.accessLog = args.access_log
@@ -180,9 +188,47 @@ def cmdVersion(args) -> None:
     print(f"modelport {__version__}")
 
 
+def cmdLogs(args) -> None:
+    path = Path(args.file or DEFAULT_LOG_FILE)
+    if not path.exists():
+        print(f"(no log file: {path})")
+        return
+    if args.follow:
+        os.execvp("tail", ["tail", "-n", str(args.lines), "-f", str(path)])
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    for line in lines[-args.lines :]:
+        print(line)
+
+
+def cmdCompletion(args) -> None:
+    if args.shell == "bash":
+        print(
+            f"""_mp_completion() {{
+  local cur="${{COMP_WORDS[COMP_CWORD]}}"
+  local cmds="{COMMANDS}"
+  if [ "$COMP_CWORD" -eq 1 ]; then
+    COMPREPLY=( $(compgen -W "$cmds" -- "$cur") )
+  fi
+}}
+complete -F _mp_completion mp"""
+        )
+    elif args.shell == "zsh":
+        print(
+            f"""#compdef mp
+_mp() {{
+  local -a cmds
+  cmds=({COMMANDS})
+  _describe 'command' cmds
+}}
+_mp "$@" """
+        )
+    else:
+        print(f"complete -c mp -f -a \"{COMMANDS}\"")
+
+
 def addConnectionArgs(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--host", default=DEFAULT_HOST)
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--host", default=None)
+    parser.add_argument("--port", type=int, default=None)
 
 
 def buildParser() -> argparse.ArgumentParser:
@@ -191,12 +237,13 @@ def buildParser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     serveParser = sub.add_parser("serve", help="start the API server")
-    serveParser.add_argument("--profile", default=DEFAULT_PROFILE)
+    serveParser.add_argument("--profile", default=None)
     serveParser.add_argument("--host", default="0.0.0.0")
-    serveParser.add_argument("--port", type=int, default=DEFAULT_PORT)
-    serveParser.add_argument("--access-log", choices=["json", "native", "off"], default=DEFAULT_ACCESS_LOG)
-    serveParser.add_argument("--log-format", choices=["json", "text"], default=DEFAULT_LOG_FORMAT)
-    serveParser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARN", "ERROR", "FATAL"], default=DEFAULT_LOG_LEVEL)
+    serveParser.add_argument("--port", type=int, default=None)
+    serveParser.add_argument("--access-log", choices=["json", "native", "off"], default=None)
+    serveParser.add_argument("--log-format", choices=["json", "text"], default=None)
+    serveParser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARN", "ERROR", "FATAL"], default=None)
+    serveParser.add_argument("--log-file", default=None)
     serveParser.set_defaults(func=cmdServe)
 
     listParser = sub.add_parser("ls", help="list berths")
@@ -240,11 +287,24 @@ def buildParser() -> argparse.ArgumentParser:
     versionParser = sub.add_parser("version", help="show version")
     versionParser.set_defaults(func=cmdVersion)
 
+    logsParser = sub.add_parser("logs", help="show logs")
+    logsParser.add_argument("--file", default=None)
+    logsParser.add_argument("--lines", type=int, default=50)
+    logsParser.add_argument("--follow", action="store_true")
+    logsParser.set_defaults(func=cmdLogs)
+
+    completionParser = sub.add_parser("completion", help="print shell completion")
+    completionParser.add_argument("shell", choices=["bash", "zsh", "fish"])
+    completionParser.set_defaults(func=cmdCompletion)
+
     return parser
 
 
 def main() -> None:
     args = buildParser().parse_args()
+    applyConfig(args)
+    if getattr(args, "log_file", None) is None:
+        args.log_file = ""
     try:
         args.func(args)
     except CliError as exc:

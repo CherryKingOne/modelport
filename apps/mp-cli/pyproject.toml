@@ -3,7 +3,7 @@ name = "mp-cli"
 version = "0.1.0"
 description = "ModelPort CLI — assemble profiles and manage berths"
 requires-python = ">=3.12"
-dependencies = ["mp-kernel", "mp-seams", "mp-berth", "mp-tts-echo", "mp-example-onnx", "mp-route"]
+dependencies = ["mp-kernel", "mp-seams", "mp-berth", "mp-tts-echo", "mp-example-onnx", "mp-route", "pyyaml>=6"]
 
 [project.scripts]
 mp = "mp_cli.main:main"

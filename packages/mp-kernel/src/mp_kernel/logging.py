@@ -71,12 +71,17 @@ class TextFormatter(logging.Formatter):
         return f"{base} [request_id={requestIdVar.get()} locator={locatorVar.get()}]"
 
 
-def setupLogger(level: str = "INFO", logFormat: str = "json") -> logging.Logger:
-    handler = logging.StreamHandler(sys.stdout)
-    handler.setFormatter(JsonFormatter() if logFormat == "json" else TextFormatter())
+def setupLogger(level: str = "INFO", logFormat: str = "json", logFile: str = "") -> logging.Logger:
+    formatter = JsonFormatter() if logFormat == "json" else TextFormatter()
     root = logging.getLogger("modelport")
     root.handlers.clear()
-    root.addHandler(handler)
+    streamHandler = logging.StreamHandler(sys.stdout)
+    streamHandler.setFormatter(formatter)
+    root.addHandler(streamHandler)
+    if logFile:
+        fileHandler = logging.FileHandler(logFile, encoding="utf-8")
+        fileHandler.setFormatter(formatter)
+        root.addHandler(fileHandler)
     root.setLevel(level.upper())
     root.propagate = False
     return root
