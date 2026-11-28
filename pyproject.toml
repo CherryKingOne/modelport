@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [tool.uv.workspace]
-members = ["packages/*", "apps/*"]
+members = ["packages/*", "plugins/*/*", "apps/*"]
 
 [tool.uv.sources]
 mp-kernel = { workspace = true }

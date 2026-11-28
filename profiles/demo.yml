@@ -3,3 +3,4 @@ plugins:
   - name: mp-berth
   - name: mp-provider-echo
   - name: mp-provider-onnx-demo
+  - name: mp-route

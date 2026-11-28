@@ -117,12 +117,12 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "mp-berth", editable = "packages/mp-berth" },
+    { name = "mp-berth", editable = "plugins/core/mp-berth" },
     { name = "mp-cli", editable = "apps/mp-cli" },
     { name = "mp-kernel", editable = "packages/mp-kernel" },
-    { name = "mp-provider-echo", editable = "packages/mp-provider-echo" },
-    { name = "mp-provider-onnx-demo", editable = "packages/mp-provider-onnx-demo" },
-    { name = "mp-route", editable = "packages/mp-route" },
+    { name = "mp-provider-echo", editable = "plugins/providers/mp-provider-echo" },
+    { name = "mp-provider-onnx-demo", editable = "plugins/providers/mp-provider-onnx-demo" },
+    { name = "mp-route", editable = "plugins/core/mp-route" },
     { name = "mp-runtime", editable = "packages/mp-runtime" },
     { name = "mp-seams", editable = "packages/mp-seams" },
     { name = "pyyaml", specifier = ">=6" },
@@ -131,7 +131,7 @@ requires-dist = [
 [[package]]
 name = "mp-berth"
 version = "0.1.0"
-source = { editable = "packages/mp-berth" }
+source = { editable = "plugins/core/mp-berth" }
 dependencies = [
     { name = "mp-kernel" },
     { name = "mp-seams" },
@@ -157,10 +157,10 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "mp-berth", editable = "packages/mp-berth" },
+    { name = "mp-berth", editable = "plugins/core/mp-berth" },
     { name = "mp-kernel", editable = "packages/mp-kernel" },
-    { name = "mp-provider-echo", editable = "packages/mp-provider-echo" },
-    { name = "mp-route", editable = "packages/mp-route" },
+    { name = "mp-provider-echo", editable = "plugins/providers/mp-provider-echo" },
+    { name = "mp-route", editable = "plugins/core/mp-route" },
     { name = "mp-seams", editable = "packages/mp-seams" },
 ]
 
@@ -178,7 +178,7 @@ requires-dist = [{ name = "pyyaml", specifier = ">=6" }]
 [[package]]
 name = "mp-provider-echo"
 version = "0.1.0"
-source = { editable = "packages/mp-provider-echo" }
+source = { editable = "plugins/providers/mp-provider-echo" }
 dependencies = [
     { name = "mp-berth" },
     { name = "mp-kernel" },
@@ -187,7 +187,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "mp-berth", editable = "packages/mp-berth" },
+    { name = "mp-berth", editable = "plugins/core/mp-berth" },
     { name = "mp-kernel", editable = "packages/mp-kernel" },
     { name = "mp-seams", editable = "packages/mp-seams" },
 ]
@@ -195,7 +195,7 @@ requires-dist = [
 [[package]]
 name = "mp-provider-onnx-demo"
 version = "0.1.0"
-source = { editable = "packages/mp-provider-onnx-demo" }
+source = { editable = "plugins/providers/mp-provider-onnx-demo" }
 dependencies = [
     { name = "mp-berth" },
     { name = "mp-kernel" },
@@ -206,7 +206,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "mp-berth", editable = "packages/mp-berth" },
+    { name = "mp-berth", editable = "plugins/core/mp-berth" },
     { name = "mp-kernel", editable = "packages/mp-kernel" },
     { name = "mp-seams", editable = "packages/mp-seams" },
     { name = "numpy", specifier = ">=1.26" },
@@ -216,7 +216,7 @@ requires-dist = [
 [[package]]
 name = "mp-route"
 version = "0.1.0"
-source = { editable = "packages/mp-route" }
+source = { editable = "plugins/core/mp-route" }
 dependencies = [
     { name = "fastapi" },
     { name = "mp-berth" },
@@ -228,7 +228,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.110" },
-    { name = "mp-berth", editable = "packages/mp-berth" },
+    { name = "mp-berth", editable = "plugins/core/mp-berth" },
     { name = "mp-kernel", editable = "packages/mp-kernel" },
     { name = "mp-seams", editable = "packages/mp-seams" },
     { name = "uvicorn", specifier = ">=0.29" },

@@ -15,6 +15,7 @@ PLUGIN_REGISTRY = {
     "mp-berth": ("mp_berth", "BerthPlugin"),
     "mp-provider-echo": ("mp_provider_echo", "EchoProviderPlugin"),
     "mp-provider-onnx-demo": ("mp_provider_onnx_demo", "OnnxDemoProviderPlugin"),
+    "mp-route": ("mp_route", "RoutePlugin"),
 }
 
 DEFAULT_PROFILE = "profiles/base.yml"
@@ -53,7 +54,7 @@ def cmdServe(args) -> None:
     from mp_route import create_app
 
     ctx = build_context(args.profile)
-    app = create_app(ctx)
+    app = ctx.get("route") if ctx.has("route") else create_app(ctx)
     uvicorn.run(app, host=args.host, port=args.port)
 
 

@@ -144,7 +144,7 @@ Provider 工厂签名：`(ctx, spec: ModelSpec) -> ModelService`。
 
 ## 6. 如何新增一个插件
 
-1. 建包 `packages/mp-<name>/`，`pyproject.toml` 依赖 `mp-kernel`（按需 `mp-seams`/`mp-berth`）。
+1. 在 `plugins/core/` 或 `plugins/providers/` 下建目录 + `pyproject.toml`。
 2. 写插件类，实现 `apply(ctx, config)`。
 3. 在 `PLUGIN_REGISTRY` 注册 `"mp-<name>": ("mp_<name>", "XxxPlugin")`。
 4. 在 `profiles/*.yml` 增加一行启用。

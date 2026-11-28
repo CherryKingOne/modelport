@@ -1,5 +1,5 @@
-# ModelPort base deployment profile (headless: kernel + berth + echo provider).
-# The route/gateway is created by the CLI serve command from the assembled context.
+# ModelPort base deployment profile (headless: kernel + berth + echo provider + route).
 plugins:
   - name: mp-berth
   - name: mp-provider-echo
+  - name: mp-route

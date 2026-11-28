@@ -27,16 +27,20 @@ modelport/
 ├── pyproject.toml            # uv workspace 根
 ├── profiles/base.yml         # 部署级 Profile（配置驱动装配）
 ├── apps/mp-cli/              # `mp` 命令行
-├── packages/
+├── packages/                 # 核心（非插件）
 │   ├── mp-kernel/            # 微内核：Context/Plugin/Service/Event/Loader
 │   ├── mp-seams/             # 六模态契约：tts/som/asr/llm/image/video
-│   ├── mp-berth/             # 泊位：注册表 / 进港离港 / 生命周期
-│   ├── mp-provider-echo/     # 假后端（骨架联调）
-│   ├── mp-runtime/           # 运行时 worker 基类 + 六模态桩（真实模型在此接入）
-│   └── mp-route/             # 统一出港 API（FastAPI）
+│   └── mp-runtime/           # 运行时 worker 基类 + 六模态桩（真实模型在此接入）
+├── plugins/                  # 一切皆插件
+│   ├── core/
+│   │   ├── mp-berth/         # 泊位：注册表 / 进港离港 / 生命周期
+│   │   └── mp-route/         # 统一出港 API（FastAPI，RoutePlugin）
+│   └── providers/
+│       ├── mp-provider-echo/      # 假后端（骨架联调）
+│       └── mp-provider-onnx-demo/ # ONNX 真实模型（参考实现）
 ├── scripts/check_rules.py    # 代码规则校验
 ├── tests/                    # 离线冒烟测试
-└── docs/                     # 规划文档 + 代码规则
+└── docs/                     # 规划 / API / 插件协议 / 代码规则
 ```
 
 ## 快速开始（uv 管理环境）
