@@ -33,6 +33,8 @@ class TTSRequestModel(BaseModel):
     text: str
     voice: str | None = None
     speed: float = 1.0
+    lang: str | None = None
+    emo_text: str | None = None
     berth_id: str | None = None
 
 
@@ -165,9 +167,13 @@ def create_app(ctx) -> FastAPI:
             )
         target = candidates[0]
         start = time.perf_counter()
-        result = await target.service.invoke(
-            {"text": req.text, "voice": req.voice, "speed": req.speed}
-        )
+        payload = {"text": req.text, "voice": req.voice, "speed": req.speed}
+        if req.lang:
+            payload["lang"] = req.lang
+        if req.emo_text:
+            payload["use_emo_text"] = True
+            payload["emo_text"] = req.emo_text
+        result = await target.service.invoke(payload)
         duration = time.perf_counter() - start
         metrics.inc("mp:request_total", 1, modality="tts", provider=target.spec.provider, status="ok")
         metrics.observe("mp:request_latency_seconds", duration, modality="tts")

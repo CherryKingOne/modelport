@@ -1,0 +1,137 @@
+"""Acceptance test for the IndexTTS provider plugin (no upstream model needed).
+
+Covers version sniffing, adapter selection, config validation and the
+payload -> options mapping. Upstream ``indextts`` is never imported here.
+
+Run: uv run python tests/test_indextts_plugin.py
+"""
+
+import asyncio
+import tempfile
+from pathlib import Path
+
+from mp_berth import BerthPlugin
+from mp_kernel import Context
+from mp_kernel.errors import ModelPortError
+from mp_seams.model import ModelSpec
+from mp_tts_indextts import IndexTTSProviderPlugin, detectVersion, getAdapter
+from mp_tts_indextts.adapters import IndexTTSV1Adapter, IndexTTSV2Adapter, IndexTTSV25Adapter
+from mp_tts_indextts.provider import IndexTTSProvider
+
+
+def makeModelDir(files: list[str]) -> Path:
+    directory = Path(tempfile.mkdtemp(prefix="mp-indextts-test-"))
+    for name in files:
+        (directory / name).write_text("stub", encoding="utf-8")
+    return directory
+
+
+def testDetectVersion() -> None:
+    assert detectVersion(makeModelDir(["codec.pth", "gpt.pth"])) == "2.5"
+    assert detectVersion(makeModelDir(["bpe.model", "gpt.pth"])) == "1.5"
+    assert detectVersion(makeModelDir(["config.yaml"])) == "2"
+
+
+def testGetAdapter() -> None:
+    assert getAdapter("2.5") is IndexTTSV25Adapter
+    assert getAdapter("2") is IndexTTSV2Adapter
+    assert getAdapter("1.5") is IndexTTSV1Adapter
+    assert getAdapter("1") is IndexTTSV1Adapter
+    try:
+        getAdapter("9.9")
+    except ModelPortError as exc:
+        assert exc.reason == "ENGINE_UNSUPPORTED"
+    else:
+        raise AssertionError("unsupported version must raise")
+
+
+def testAdapterCapabilities() -> None:
+    assert IndexTTSV25Adapter.supportsLang is True
+    assert IndexTTSV25Adapter.supportsDuration is True
+    assert IndexTTSV2Adapter.supportsLang is False
+    assert IndexTTSV1Adapter.supportsDuration is False
+
+
+async def testMissingModelPath() -> None:
+    ctx = Context()
+    ctx.plugin(BerthPlugin())
+    ctx.plugin(IndexTTSProviderPlugin())
+    berth = ctx.get("berth")
+    assert "indextts" in berth.available_providers()
+    try:
+        await berth.dock(ModelSpec(id="t1", modality="tts", provider="indextts"))
+    except ModelPortError as exc:
+        assert exc.reason == "MODEL_NOT_FOUND"
+    else:
+        raise AssertionError("missing model_path must raise")
+    await ctx.dispose()
+
+
+async def testUnknownVersion() -> None:
+    ctx = Context()
+    ctx.plugin(BerthPlugin())
+    ctx.plugin(IndexTTSProviderPlugin())
+    berth = ctx.get("berth")
+    modelDir = makeModelDir(["codec.pth"])
+    try:
+        await berth.dock(
+            ModelSpec(
+                id="t2",
+                modality="tts",
+                provider="indextts",
+                config={"model_path": str(modelDir), "version": "9.9"},
+            )
+        )
+    except ModelPortError as exc:
+        assert exc.reason == "ENGINE_UNSUPPORTED"
+    else:
+        raise AssertionError("unknown version must raise")
+    await ctx.dispose()
+
+
+async def testMissingVoice() -> None:
+    modelDir = makeModelDir(["codec.pth"])
+    provider = IndexTTSProvider(None, ModelSpec(id="t3", modality="tts", provider="indextts", config={"model_path": str(modelDir), "version": "2.5"}))
+    provider.adapter = IndexTTSV25Adapter
+    provider.modelDir = modelDir
+    provider.model = object()
+    provider.defaultVoice = None
+    try:
+        await provider.invoke({"text": "hi"})
+    except ModelPortError as exc:
+        assert exc.reason == "INVALID_REQUEST"
+    else:
+        raise AssertionError("missing voice must raise")
+
+
+async def testOptionsMapping() -> None:
+    modelDir = makeModelDir(["codec.pth"])
+    provider = IndexTTSProvider(None, ModelSpec(id="t4", modality="tts", provider="indextts", config={"model_path": str(modelDir), "version": "2.5"}))
+    provider.adapter = IndexTTSV25Adapter
+    provider.modelDir = modelDir
+    provider.model = object()
+    provider.defaultVoice = None
+
+    options = provider.buildOptions({"speed": 2.0, "lang": "EN"})
+    assert options["lang"] == "EN"
+    assert options["duration_factor"] == 0.5
+
+    options = provider.buildOptions({"emo_text": "委屈巴巴"})
+    assert options["use_emo_text"] is True
+    assert options["emo_text"] == "委屈巴巴"
+    assert options["max_text_tokens_per_segment"] == 120
+
+
+async def main() -> None:
+    testDetectVersion()
+    testGetAdapter()
+    testAdapterCapabilities()
+    await testMissingModelPath()
+    await testUnknownVersion()
+    await testMissingVoice()
+    await testOptionsMapping()
+    print("indextts plugin test OK")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -64,6 +64,7 @@ PLUGIN_REGISTRY = {
     "mp-berth": ("mp_berth", "BerthPlugin"),
     "mp-route": ("mp_route", "RoutePlugin"),
     "mp-tts-echo": ("mp_tts_echo", "TtsEchoProviderPlugin"),
+    "mp-tts-indextts": ("mp_tts_indextts", "IndexTTSProviderPlugin"),
     "mp-example-onnx": ("mp_example_onnx", "OnnxExampleProviderPlugin"),
 }
 ```
@@ -104,6 +105,7 @@ class MyProviderPlugin(Plugin):
 | `mp-berth` | `plugins/core/mp-berth` | 核心 | 服务 `berth` |
 | `mp-route` | `plugins/core/mp-route` | 核心 | 服务 `route`（FastAPI） |
 | `mp-tts-echo` | `plugins/tts/mp-tts-echo` | TTS | 工厂 `echo-tts` |
+| `mp-tts-indextts` | `plugins/tts/mp-tts-indextts` | TTS | 工厂 `indextts`（IndexTTS 全系） |
 | `mp-example-onnx` | `plugins/examples/mp-example-onnx` | 示例 | 工厂 `onnx-demo` |
 | `mp-asr-*` / `mp-llm-*` / `mp-image-*` / `mp-video-*` / `mp-som-*` | `plugins/<modality>/` | 模态 | 规划 |
 | `mp-auth` / `mp-metrics` / ... | `plugins/platform/` | 横切 | 规划 |

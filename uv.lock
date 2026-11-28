@@ -14,6 +14,7 @@ members = [
     "mp-runtime",
     "mp-seams",
     "mp-tts-echo",
+    "mp-tts-indextts",
 ]
 
 [[package]]
@@ -514,6 +515,7 @@ dependencies = [
     { name = "mp-runtime" },
     { name = "mp-seams" },
     { name = "mp-tts-echo" },
+    { name = "mp-tts-indextts" },
     { name = "pyyaml" },
 ]
 
@@ -530,6 +532,7 @@ requires-dist = [
     { name = "mp-runtime", editable = "packages/mp-runtime" },
     { name = "mp-seams", editable = "packages/mp-seams" },
     { name = "mp-tts-echo", editable = "plugins/tts/mp-tts-echo" },
+    { name = "mp-tts-indextts", editable = "plugins/tts/mp-tts-indextts" },
     { name = "pyyaml", specifier = ">=6" },
 ]
 
@@ -709,6 +712,25 @@ dependencies = [
 requires-dist = [
     { name = "mp-berth", editable = "plugins/core/mp-berth" },
     { name = "mp-kernel", editable = "packages/mp-kernel" },
+    { name = "mp-seams", editable = "packages/mp-seams" },
+]
+
+[[package]]
+name = "mp-tts-indextts"
+version = "0.1.0"
+source = { editable = "plugins/tts/mp-tts-indextts" }
+dependencies = [
+    { name = "mp-berth" },
+    { name = "mp-kernel" },
+    { name = "mp-runtime" },
+    { name = "mp-seams" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "mp-berth", editable = "plugins/core/mp-berth" },
+    { name = "mp-kernel", editable = "packages/mp-kernel" },
+    { name = "mp-runtime", editable = "packages/mp-runtime" },
     { name = "mp-seams", editable = "packages/mp-seams" },
 ]
 

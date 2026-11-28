@@ -9,6 +9,7 @@ dependencies = [
   "mp-seams",
   "mp-berth",
   "mp-tts-echo",
+  "mp-tts-indextts",
   "mp-llm-echo",
   "mp-example-onnx",
   "mp-runtime",
@@ -30,6 +31,7 @@ mp-kernel = { workspace = true }
 mp-seams = { workspace = true }
 mp-berth = { workspace = true }
 mp-tts-echo = { workspace = true }
+mp-tts-indextts = { workspace = true }
 mp-llm-echo = { workspace = true }
 mp-example-onnx = { workspace = true }
 mp-runtime = { workspace = true }

@@ -128,6 +128,25 @@ curl -s -X POST localhost:8001/v1/models/mnist-1/invoke \
 # -> {"label":6,"scores":[...]}  (真实推理结果)
 ```
 
+## 真实 TTS：IndexTTS 全系（1.0 / 1.5 / 2 / 2.5）
+
+一个插件 `mp-tts-indextts` 覆盖整个 IndexTTS 系列，版本按模型目录自动嗅探：
+
+```bash
+# 1. 启动服务
+uv run mp serve --profile profiles/indextts.yml --port 8000
+
+# 2. 进港（模型目录需可写，首次会补下 hf_cache 辅助模型）
+MODEL=/data/models/IndexTTS-2.5
+mp dock --id tts-1 --modality tts --provider indextts --model-path $MODEL --progress
+
+# 3. 合成
+mp tts --model tts-1 --text "你好世界" --voice ref.wav --out hello.wav
+mp tts --model tts-1 --text "Hello" --voice ref.wav --lang EN --out en.wav   # 2.5 多语言
+```
+
+完整参数（情感控制、语速、BF16/DeepSpeed 等）见 [`docs/guides/INDEXTTS.md`](docs/guides/INDEXTTS.md)。
+
 ## CLI 命令（无需 uv run）
 
 ```bash
@@ -135,6 +154,7 @@ mp serve [--port 8000] [--profile profiles/base.yml]
 mp ls [--json] [--port 8000]
 mp get <id> [--port 8000]
 mp dock --id tts-1 --modality tts --provider echo-tts [--config '{}'] [--model-path PATH] [--engine NAME]
+mp dock --id tts-1 --modality tts --provider indextts --model-path /data/models/IndexTTS-2.5
 mp depart <id>
 mp health [--json]
 mp metrics
@@ -142,6 +162,7 @@ mp catalog [--json]
 mp version
 mp logs [--file PATH] [--lines 50] [--follow]
 mp completion bash|zsh|fish
+mp tts --model tts-1 --text "你好" [--voice ref.wav] [--lang ZH] [--speed 1.0] [--emo-text "..."] [--out out.wav]
 ```
 
 安装到 PATH：`scripts/install.sh`，或直接 `./bin/mp ...`。

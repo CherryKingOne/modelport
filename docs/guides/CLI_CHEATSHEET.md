@@ -37,6 +37,14 @@ mp dock --id tts-1 --modality tts --provider echo-tts --progress
 # | loading tts-1 ...
 ```
 
+真实模型（IndexTTS 全系，见 [`docs/guides/INDEXTTS.md`](INDEXTTS.md)）：
+
+```bash
+mp dock --id tts-1 --modality tts --provider indextts \
+  --model-path /data/models/IndexTTS-2.5 --progress
+mp tts --model tts-1 --text "你好世界" --voice ref.wav --out hello.wav
+```
+
 自定义路径 + 引擎：
 
 ```bash
@@ -78,6 +86,11 @@ mp chat --model llm-1 --interactive
 ### TTS
 ```bash
 mp tts --model tts-1 --text "你好世界" --out hello.wav
+
+# IndexTTS 2.5：多语言 / 语速 / 情感描述
+mp tts --model tts-1 --text "Hello" --voice ref.wav --lang EN --out en.wav
+mp tts --model tts-1 --text "慢一点" --voice ref.wav --speed 0.8 --out slow.wav
+mp tts --model tts-1 --text "对不起嘛！" --voice ref.wav --emo-text "委屈巴巴" --out emo.wav
 ```
 
 ### ASR

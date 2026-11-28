@@ -23,6 +23,7 @@ PLUGIN_REGISTRY = {
     "mp-berth": ("mp_berth", "BerthPlugin"),
     "mp-route": ("mp_route", "RoutePlugin"),
     "mp-tts-echo": ("mp_tts_echo", "TtsEchoProviderPlugin"),
+    "mp-tts-indextts": ("mp_tts_indextts", "IndexTTSProviderPlugin"),
     "mp-llm-echo": ("mp_llm_echo", "EchoLLMProviderPlugin"),
     "mp-example-onnx": ("mp_example_onnx", "OnnxExampleProviderPlugin"),
 }
@@ -328,11 +329,19 @@ def cmdChat(args) -> None:
 
 
 def cmdTts(args) -> None:
+    payload = {"text": args.text, "voice": args.voice}
+    if args.lang:
+        payload["lang"] = args.lang
+    if args.speed != 1.0:
+        payload["speed"] = args.speed
+    if args.emo_text:
+        payload["use_emo_text"] = True
+        payload["emo_text"] = args.emo_text
     with Spinner(f"synthesizing {args.model} ..."):
         data = apiRequest(
             "POST",
             f"/v1/models/{args.model}/invoke",
-            {"text": args.text, "voice": args.voice},
+            payload,
             args.host,
             args.port,
         )
@@ -491,7 +500,10 @@ def buildParser() -> argparse.ArgumentParser:
     ttsParser = sub.add_parser("tts", help="text to speech")
     ttsParser.add_argument("--model", required=True)
     ttsParser.add_argument("--text", required=True)
-    ttsParser.add_argument("--voice", default=None)
+    ttsParser.add_argument("--voice", default=None, help="reference audio (voice cloning)")
+    ttsParser.add_argument("--lang", default=None, help="language: ZH/EN/JA/ES/AR (IndexTTS 2.5)")
+    ttsParser.add_argument("--speed", type=float, default=1.0, help="speaking speed (IndexTTS 2.5)")
+    ttsParser.add_argument("--emo-text", default=None, help="emotion description text")
     ttsParser.add_argument("--out", default=None)
     addConnectionArgs(ttsParser)
     ttsParser.set_defaults(func=cmdTts)
